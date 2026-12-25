@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSiteConfig, saveSiteConfigToDb } from "@/lib/site-config-server";
 import type { SiteConfig } from "@/features/legacy-core/site-config-api";
-import { getSession } from "@/lib/auth";
+import { getAdminSession } from "@/lib/auth";
 
 export async function GET() {
   const config = await getSiteConfig();
@@ -9,8 +9,8 @@ export async function GET() {
 }
 
 export async function PUT(request: Request) {
-  const session = await getSession();
-  if (!session || session.role !== "admin") {
+  const session = await getAdminSession();
+  if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

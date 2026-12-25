@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify } from "jose";
+import {
+  isAllowedAdminEmail,
+  normalizeAuthEmail,
+} from "@/lib/admin-auth-config";
 
 const COOKIE_NAME = "loops_admin_session";
 const secret = new TextEncoder().encode(
@@ -10,6 +14,14 @@ interface AdminSessionPayload {
   role?: string;
   email?: string;
   authMethod?: string;
+}
+
+function isAuthorizedAdmin(payload: AdminSessionPayload): boolean {
+  return (
+    payload.role === "admin" &&
+    isAllowedAdminEmail(payload.email) &&
+    (payload.authMethod === "google" || payload.authMethod === "password")
+  );
 }
 
 export async function proxy(request: NextRequest) {
@@ -24,13 +36,12 @@ export async function proxy(request: NextRequest) {
     try {
       const { payload } = await jwtVerify(token, secret);
       const sessionPayload = payload as unknown as AdminSessionPayload;
-      if (sessionPayload.role !== "admin" && sessionPayload.email !== "admin@loops.vn") {
-        // Not an admin, redirect back to home page
+
+      if (!isAllowedAdminEmail(normalizeAuthEmail(sessionPayload.email))) {
         return NextResponse.redirect(new URL("/", request.url));
       }
-      
-      // Must use password login to access admin interface
-      if (sessionPayload.authMethod !== "password") {
+
+      if (!isAuthorizedAdmin(sessionPayload)) {
         return NextResponse.redirect(new URL("/admin/dang-nhap", request.url));
       }
 
@@ -46,7 +57,7 @@ export async function proxy(request: NextRequest) {
       try {
         const { payload } = await jwtVerify(token, secret);
         const sessionPayload = payload as unknown as AdminSessionPayload;
-        if ((sessionPayload.role === "admin" || sessionPayload.email === "admin@loops.vn") && sessionPayload.authMethod === "password") {
+        if (isAuthorizedAdmin(sessionPayload)) {
           return NextResponse.redirect(new URL("/admin", request.url));
         }
       } catch {

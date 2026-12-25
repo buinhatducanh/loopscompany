@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { Trash2, X, Check, Mail, UserCircle2, Pencil } from "lucide-react";
 import type { TC } from "./types";
 
+import { ALLOWED_ADMIN_EMAIL, isAllowedAdminEmail } from "@/lib/admin-auth-config";
+
 interface UserItem {
   id: string;
   name: string;
@@ -9,6 +11,7 @@ interface UserItem {
   role: "user" | "admin";
   createdAt: string;
   googleId?: string | null;
+  hasPassword?: boolean;
 }
 
 interface Props {
@@ -26,20 +29,22 @@ export function UsersManager({ t, isDark }: Props) {
   const [search, setSearch] = useState("");
   const [isEditingPassword, setIsEditingPassword] = useState(false);
 
-  const fetchUsers = async () => {
-    try {
-      const res = await fetch("/api/admin/users");
-      const data = await res.json();
-      setUsers(data);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    fetchUsers();
+    let ignore = false;
+    fetch("/api/admin/users")
+      .then((res) => res.json())
+      .then((data) => {
+        if (!ignore && Array.isArray(data)) {
+          setUsers(data);
+        }
+      })
+      .catch((e) => console.error(e))
+      .finally(() => {
+        if (!ignore) setLoading(false);
+      });
+    return () => {
+      ignore = true;
+    };
   }, []);
 
   const filtered = users.filter((u) => {
@@ -64,14 +69,30 @@ export function UsersManager({ t, isDark }: Props) {
   const save = async () => {
     if (editIdx !== null && form.id) {
       try {
-        await fetch(`/api/admin/users/${form.id}`, {
+        const res = await fetch(`/api/admin/users/${form.id}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ role: form.role, password: form.password })
         });
-        setUsers((prev) => prev.map((u, i) => i === editIdx ? { ...u, role: form.role as "user"|"admin" } : u));
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          alert(data.error || "Không thể cập nhật quyền người dùng");
+          return;
+        }
+        setUsers((prev) =>
+          prev.map((u, i) =>
+            i === editIdx
+              ? {
+                  ...u,
+                  role: (data.role || form.role) as "user" | "admin",
+                  hasPassword: data.hasPassword ?? u.hasPassword,
+                }
+              : u
+          )
+        );
       } catch (e) {
         console.error(e);
+        return;
       }
     }
     closeModal();
@@ -82,7 +103,13 @@ export function UsersManager({ t, isDark }: Props) {
       const realIdx = users.indexOf(filtered[deleteIdx]);
       const user = users[realIdx];
       try {
-        await fetch(`/api/admin/users/${user.id}`, { method: "DELETE" });
+        const res = await fetch(`/api/admin/users/${user.id}`, { method: "DELETE" });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          alert(data.error || "Không thể xóa người dùng");
+          setDeleteIdx(null);
+          return;
+        }
         setUsers((prev) => prev.filter((_, i) => i !== realIdx));
       } catch (e) {
         console.error(e);
@@ -236,29 +263,43 @@ export function UsersManager({ t, isDark }: Props) {
                 </div>
                 <div>
                   <label className={`mb-1.5 block text-sm font-medium ${t.textMuted}`}>Cấp quyền</label>
-                  <select value={form.role || "user"} onChange={(e) => setForm((f) => ({ ...f, role: e.target.value as "user" | "admin" }))}
-                    className={`w-full rounded-xl px-4 py-2.5 text-sm transition ${t.input}`}>
+                  <select
+                    value={form.role || "user"}
+                    disabled={!isAllowedAdminEmail(form.email)}
+                    onChange={(e) => setForm((f) => ({ ...f, role: e.target.value as "user" | "admin" }))}
+                    className={`w-full rounded-xl px-4 py-2.5 text-sm transition ${t.input} ${!isAllowedAdminEmail(form.email) ? "opacity-60 cursor-not-allowed" : ""}`}>
                     <option value="user">Người dùng (User)</option>
-                    <option value="admin">Quản trị viên (Admin)</option>
+                    {isAllowedAdminEmail(form.email) && (
+                      <option value="admin">Quản trị viên (Admin)</option>
+                    )}
                   </select>
+                  {!isAllowedAdminEmail(form.email) && (
+                    <p className={`mt-1 text-[11px] ${t.textFaint}`}>
+                      Chỉ {ALLOWED_ADMIN_EMAIL} được cấp quyền Admin.
+                    </p>
+                  )}
                 </div>
-                {form.role === "admin" && (
+                {form.role === "admin" && isAllowedAdminEmail(form.email) && (
                   <div className="col-span-2">
-                    <label className={`mb-1.5 block text-sm font-medium ${t.textMuted}`}>Mật khẩu mới</label>
+                    <label className={`mb-1.5 block text-sm font-medium ${t.textMuted}`}>
+                      Mật khẩu đăng nhập quản trị (tùy chọn bên cạnh Google OAuth)
+                    </label>
                     {!isEditingPassword ? (
                       <div className={`flex items-center justify-between w-full rounded-xl px-4 py-2.5 text-sm transition ${t.input} opacity-80`}>
-                        <span className="text-gray-500 font-medium">admin123</span>
-                        <button onClick={() => setIsEditingPassword(true)} className="text-blue-500 hover:text-blue-600 transition p-1" title="Đổi mật khẩu">
+                        <span className="text-gray-400 font-medium">
+                          {form.hasPassword ? "•••••••• (Đã thiết lập mật khẩu)" : "Chưa đặt mật khẩu (chỉ dùng Google)"}
+                        </span>
+                        <button type="button" onClick={() => setIsEditingPassword(true)} className="text-blue-400 hover:text-blue-300 transition p-1 cursor-pointer" title="Đặt / Đổi mật khẩu">
                           <Pencil className="h-4 w-4" />
                         </button>
                       </div>
                     ) : (
                       <input 
-                        type="text"
+                        type="password"
                         value={form.password || ""} 
                         onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
                         className={`w-full rounded-xl px-4 py-2.5 text-sm transition ${t.input}`}
-                        placeholder="Nhập mật khẩu mới..."
+                        placeholder="Nhập mật khẩu mới (tối thiểu 6 ký tự)..."
                         autoFocus
                       />
                     )}
