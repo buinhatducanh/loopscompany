@@ -1,13 +1,16 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { createSession, verifyPassword } from "@/lib/auth";
+import {
+  createSession,
+  isAllowedAdminEmail,
+  verifyPassword,
+} from "@/lib/auth";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
-  // Rate limiting: max 5 login attempts per minute per IP
   const ip = getClientIp(request);
-  const { allowed, remaining } = checkRateLimit(`login:${ip}`, {
-    maxRequests: 5,
+  const { allowed } = checkRateLimit(`login:${ip}`, {
+    maxRequests: 10,
     windowMs: 60 * 1000,
   });
   if (!allowed) {
@@ -17,31 +20,67 @@ export async function POST(request: Request) {
     );
   }
 
-  const { email, password } = await request.json();
+  const body = await request.json().catch(() => ({}));
+  const normalizedEmail =
+    typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  const password = typeof body.password === "string" ? body.password : "";
 
-  if (!email || !password) {
-    return NextResponse.json({ error: "Missing credentials" }, { status: 400 });
+  if (!normalizedEmail || !password) {
+    return NextResponse.json(
+      { error: "Vui lòng nhập đầy đủ Email và mật khẩu." },
+      { status: 400 }
+    );
+  }
+
+  if (!isAllowedAdminEmail(normalizedEmail)) {
+    return NextResponse.json(
+      { error: "Chỉ tài khoản ducanhnhatbui@gmail.com mới có quyền đăng nhập quản trị." },
+      { status: 403 }
+    );
   }
 
   try {
     const user = await prisma.user.findUnique({
-      where: { email: email.trim().toLowerCase() },
+      where: { email: normalizedEmail },
     });
 
-    if (!user || !user.password || !(await verifyPassword(password, user.password))) {
-      return NextResponse.json({ error: "Invalid credentials" }, { status: 401 });
+    if (!user || user.role !== "admin") {
+      return NextResponse.json(
+        { error: "Tài khoản chưa được cấp quyền quản trị." },
+        { status: 403 }
+      );
+    }
+
+    if (!user.password) {
+      return NextResponse.json(
+        {
+          error:
+            "Tài khoản này chưa thiết lập mật khẩu. Vui lòng sử dụng nút Đăng nhập bằng Google ở phía trên.",
+        },
+        { status: 401 }
+      );
+    }
+
+    if (!(await verifyPassword(password, user.password))) {
+      return NextResponse.json(
+        { error: "Mật khẩu không chính xác." },
+        { status: 401 }
+      );
     }
 
     await createSession({
       userId: user.id,
       email: user.email,
       name: user.name,
-      role: user.role,
+      role: "admin",
       authMethod: "password",
     });
 
-    return NextResponse.json({ ok: true, name: user.name });
+    return NextResponse.json({ ok: true, name: user.name, email: user.email });
   } catch {
-    return NextResponse.json({ error: "Hệ thống đang bảo trì, vui lòng thử lại sau" }, { status: 503 });
+    return NextResponse.json(
+      { error: "Hệ thống đang bảo trì, vui lòng thử lại sau" },
+      { status: 503 }
+    );
   }
 }

@@ -1,10 +1,25 @@
 import { AdminLoginForm } from "@/components/admin/admin-login-form";
-import { getSession } from "@/lib/auth";
+import {
+  ALLOWED_ADMIN_EMAIL,
+  getSession,
+  isAdminSession,
+} from "@/lib/auth";
+import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminLoginPage() {
   const session = await getSession();
-  const defaultEmail = session?.email || "admin@loops.vn";
-  return <AdminLoginForm defaultEmail={defaultEmail} />;
+  if (isAdminSession(session)) {
+    redirect("/admin");
+  }
+
+  const currentNonAdminEmail = session?.email;
+
+  return (
+    <AdminLoginForm
+      defaultEmail={ALLOWED_ADMIN_EMAIL}
+      currentNonAdminEmail={currentNonAdminEmail}
+    />
+  );
 }

@@ -1,5 +1,4 @@
 import { PrismaClient } from "@prisma/client";
-import bcrypt from "bcryptjs";
 import { DEFAULT_SITE_CONFIG } from "../src/features/legacy-core/site-config-api";
 import { ARTICLES } from "../src/features/legacy-core/articles";
 
@@ -11,15 +10,18 @@ function parseDate(v: string) {
 }
 
 async function main() {
-  const password = await bcrypt.hash("admin123", 12);
+  // Đảm bảo chỉ gmail ducanhnhatbui@gmail.com có quyền quản trị
+  await prisma.user.updateMany({
+    where: { email: { not: "ducanhnhatbui@gmail.com" }, role: "admin" },
+    data: { role: "user" },
+  });
 
   await prisma.user.upsert({
-    where: { email: "admin@loops.vn" },
-    update: {},
+    where: { email: "ducanhnhatbui@gmail.com" },
+    update: { role: "admin" },
     create: {
-      email: "admin@loops.vn",
-      password,
-      name: "Quản trị viên LOOP",
+      email: "ducanhnhatbui@gmail.com",
+      name: "Bùi Nhật Đức Anh",
       role: "admin",
     },
   });

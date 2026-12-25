@@ -1,8 +1,16 @@
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import bcrypt from "bcryptjs";
+import {
+  ALLOWED_ADMIN_EMAIL,
+  isAllowedAdminEmail,
+  normalizeAuthEmail,
+} from "@/lib/admin-auth-config";
 
-const COOKIE_NAME = "loops_admin_session";
+export { ALLOWED_ADMIN_EMAIL, isAllowedAdminEmail, normalizeAuthEmail };
+
+export const COOKIE_NAME = "loops_admin_session";
+
 const secret = new TextEncoder().encode(
   process.env.AUTH_SECRET ?? "loops-dev-secret-change-in-production",
 );
@@ -14,6 +22,14 @@ export type SessionPayload = {
   role?: string;
   authMethod?: "google" | "password";
 };
+
+export function isAdminSession(session: SessionPayload | null | undefined): boolean {
+  return Boolean(
+    session &&
+      session.role === "admin" &&
+      isAllowedAdminEmail(session.email)
+  );
+}
 
 export async function createSession(payload: SessionPayload) {
   const token = await new SignJWT(payload)
@@ -43,6 +59,12 @@ export async function getSession(): Promise<SessionPayload | null> {
   } catch {
     return null;
   }
+}
+
+export async function getAdminSession(): Promise<SessionPayload | null> {
+  const session = await getSession();
+  if (!session || !isAdminSession(session)) return null;
+  return session;
 }
 
 export async function destroySession() {
