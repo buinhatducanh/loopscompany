@@ -1,6 +1,14 @@
 import { useState, useEffect } from "react";
-import { BarChart3, Globe, Layers3, MonitorSmartphone, Sparkles, TrendingUp, Zap, ArrowUpRight, BookOpen, Users, UserSquare2 } from "lucide-react";
-import { PLANS, SERVICES, PORTFOLIO, TEAM } from "@/features/legacy-core/data";
+import {
+  Globe,
+  MonitorSmartphone,
+  Zap,
+  ArrowUpRight,
+  BookOpen,
+  Users,
+  ShoppingBag,
+  Sparkles,
+} from "lucide-react";
 import { ARTICLES } from "@/features/legacy-core/articles";
 import { WEBSITE_MODULES } from "@/features/legacy-core/site-config";
 import type { TC } from "./types";
@@ -11,6 +19,11 @@ interface DashboardStats {
   teamCount: number;
   contactCount: number;
   orderCount: number;
+  aiProOrderCount?: number;
+  aiProPendingCount?: number;
+  aiProPaidCount?: number;
+  aiProCompletedCount?: number;
+  aiProRevenue?: number;
   recentActivities: { action: string; time: string; type: string }[];
 }
 
@@ -44,12 +57,26 @@ export function Dashboard({ t, isDark, onNavigate }: Props) {
 
   const stats = [
     {
-      label: "Section đang bật",
-      value: `${enabledCount}/${WEBSITE_MODULES.length}`,
-      icon: Layers3,
-      gradient: "from-red-500 to-orange-400",
-      change: "+1 hôm nay",
-      tab: "sections"
+      label: "Đơn gói AI Pro (5TB)",
+      value: loading
+        ? "..."
+        : (statsData?.aiProOrderCount ?? 0).toString().padStart(2, "0"),
+      icon: Sparkles,
+      gradient: "from-amber-400 to-red-500",
+      change: loading
+        ? "Đang tải..."
+        : `${(statsData?.aiProRevenue ?? 0).toLocaleString("vi-VN")}đ · Chờ TT: ${statsData?.aiProPendingCount ?? 0}`,
+      tab: "aiPro",
+    },
+    {
+      label: "Tổng đơn hàng",
+      value: loading
+        ? "..."
+        : (statsData?.orderCount ?? 0).toString().padStart(2, "0"),
+      icon: ShoppingBag,
+      gradient: "from-emerald-400 to-teal-500",
+      change: `Liên hệ: ${statsData?.contactCount ?? 0}`,
+      tab: "orders",
     },
     {
       label: "Bài viết đã đăng",
@@ -58,8 +85,8 @@ export function Dashboard({ t, isDark, onNavigate }: Props) {
         : (statsData?.articleCount ?? ARTICLES.length).toString().padStart(2, "0"),
       icon: BookOpen,
       gradient: "from-rose-400 to-fuchsia-500",
-      change: "Xem tất cả",
-      tab: "blog"
+      change: `${enabledCount}/${WEBSITE_MODULES.length} section bật`,
+      tab: "blog",
     },
     {
       label: "Người dùng",
@@ -68,18 +95,8 @@ export function Dashboard({ t, isDark, onNavigate }: Props) {
         : (statsData?.userCount ?? 0).toString().padStart(2, "0"),
       icon: Users,
       gradient: "from-blue-400 to-indigo-500",
-      change: "Quản lý",
-      tab: "users"
-    },
-    {
-      label: "Thành viên nhóm",
-      value: loading
-        ? "..."
-        : (statsData?.teamCount ?? TEAM.length).toString().padStart(2, "0"),
-      icon: UserSquare2,
-      gradient: "from-emerald-400 to-teal-500",
-      change: "Đội ngũ chính",
-      tab: "team"
+      change: `Đội ngũ: ${statsData?.teamCount ?? 0}`,
+      tab: "users",
     },
   ];
 
@@ -89,7 +106,9 @@ export function Dashboard({ t, isDark, onNavigate }: Props) {
     <div className="space-y-6">
       <div>
         <h2 className={`text-2xl font-bold tracking-tight ${t.text}`}>Tổng quan</h2>
-        <p className={`mt-1 text-sm ${t.textMuted}`}>Trạng thái hiện tại của website Việt Web.</p>
+        <p className={`mt-1 text-sm ${t.textMuted}`}>
+          Trạng thái vận hành, đơn hàng AI Pro và website LOOPS.
+        </p>
       </div>
 
       {/* Stats */}
@@ -97,8 +116,14 @@ export function Dashboard({ t, isDark, onNavigate }: Props) {
         {stats.map((s, i) => {
           const Icon = s.icon;
           return (
-            <div key={i} onClick={() => onNavigate(s.tab)} className={`rounded-2xl p-5 transition cursor-pointer ${t.card} ${t.cardHover}`}>
-              <div className={`mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br ${s.gradient}`}>
+            <div
+              key={i}
+              onClick={() => onNavigate(s.tab)}
+              className={`rounded-2xl p-5 transition cursor-pointer ${t.card} ${t.cardHover}`}
+            >
+              <div
+                className={`mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br ${s.gradient}`}
+              >
                 <Icon className="h-5 w-5 text-white" />
               </div>
               <div className={`text-3xl font-bold tracking-tight ${t.text}`}>{s.value}</div>
@@ -118,19 +143,45 @@ export function Dashboard({ t, isDark, onNavigate }: Props) {
           <h3 className={`mb-4 font-semibold ${t.text}`}>Thao tác nhanh</h3>
           <div className="grid grid-cols-2 gap-3">
             {[
-              { label: "Chỉnh bảng giá",  icon: MonitorSmartphone, tab: "pricing",   color: "from-amber-400 to-red-500" },
-              { label: "Thêm bài viết",   icon: BookOpen,           tab: "blog",      color: "from-rose-400 to-fuchsia-500" },
-              { label: "Cập nhật SEO",    icon: Globe,              tab: "seo",       color: "from-blue-400 to-indigo-500" },
-              { label: "Quản lý đội ngũ", icon: UserSquare2,        tab: "team",      color: "from-emerald-400 to-teal-500" },
+              {
+                label: "Quản lý gói AI Pro",
+                icon: Sparkles,
+                tab: "aiPro",
+                color: "from-amber-400 to-red-500",
+              },
+              {
+                label: "Tất cả đơn hàng",
+                icon: ShoppingBag,
+                tab: "orders",
+                color: "from-emerald-400 to-teal-500",
+              },
+              {
+                label: "Chỉnh bảng giá",
+                icon: MonitorSmartphone,
+                tab: "pricing",
+                color: "from-rose-400 to-fuchsia-500",
+              },
+              {
+                label: "Cập nhật SEO",
+                icon: Globe,
+                tab: "seo",
+                color: "from-blue-400 to-indigo-500",
+              },
             ].map((action) => {
               const Icon = action.icon;
               return (
                 <button
                   key={action.tab}
                   onClick={() => onNavigate(action.tab)}
-                  className={`group flex flex-col items-start gap-3 rounded-xl p-4 text-left transition ${t.cardHover} ${isDark ? "bg-white/[0.04] border border-white/[0.07]" : "bg-gray-50 border border-gray-200"}`}
+                  className={`group flex flex-col items-start gap-3 rounded-xl p-4 text-left transition cursor-pointer ${t.cardHover} ${
+                    isDark
+                      ? "bg-white/[0.04] border border-white/[0.07]"
+                      : "bg-gray-50 border border-gray-200"
+                  }`}
                 >
-                  <div className={`flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br ${action.color}`}>
+                  <div
+                    className={`flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br ${action.color}`}
+                  >
                     <Icon className="h-5 w-5 text-white" />
                   </div>
                   <span className={`text-sm font-semibold ${t.text}`}>{action.label}</span>
@@ -146,7 +197,7 @@ export function Dashboard({ t, isDark, onNavigate }: Props) {
             <h3 className={`font-semibold ${t.text}`}>Hoạt động gần đây</h3>
             <Zap className={`h-4 w-4 ${t.textFaint}`} />
           </div>
-          
+
           {loading ? (
             <div className="flex h-[200px] items-center justify-center">
               <span className={`text-sm ${t.textMuted}`}>Đang tải hoạt động...</span>
@@ -158,13 +209,25 @@ export function Dashboard({ t, isDark, onNavigate }: Props) {
           ) : (
             <div className="space-y-3">
               {recentActivities.map((item, i) => (
-                <div key={i} className={`flex items-center gap-3 py-2 ${i < recentActivities.length - 1 ? `border-b ${t.divider}` : ""}`}>
-                  <div className={`h-2 w-2 flex-shrink-0 rounded-full ${
-                    item.type === "pricing" ? "bg-amber-400" :
-                    item.type === "seo" ? "bg-blue-400" :
-                    item.type === "portfolio" ? "bg-emerald-400" :
-                    "bg-red-400"
-                  }`} />
+                <div
+                  key={i}
+                  className={`flex items-center gap-3 py-2 ${
+                    i < recentActivities.length - 1 ? `border-b ${t.divider}` : ""
+                  }`}
+                >
+                  <div
+                    className={`h-2 w-2 flex-shrink-0 rounded-full ${
+                      item.type === "aiPro"
+                        ? "bg-red-400"
+                        : item.type === "pricing"
+                        ? "bg-amber-400"
+                        : item.type === "seo"
+                        ? "bg-blue-400"
+                        : item.type === "portfolio"
+                        ? "bg-emerald-400"
+                        : "bg-red-400"
+                    }`}
+                  />
                   <div className="flex-1 min-w-0">
                     <p className={`text-sm truncate ${t.text}`}>{item.action}</p>
                     <p className={`text-xs ${t.textFaint}`}>{item.time}</p>
@@ -180,7 +243,9 @@ export function Dashboard({ t, isDark, onNavigate }: Props) {
       <div className={`rounded-2xl p-5 ${t.card}`}>
         <div className="mb-4 flex items-center justify-between">
           <h3 className={`font-semibold ${t.text}`}>Trạng thái website</h3>
-          <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${t.badgeGreen}`}>Online</span>
+          <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${t.badgeGreen}`}>
+            Online
+          </span>
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
           {[
@@ -188,7 +253,10 @@ export function Dashboard({ t, isDark, onNavigate }: Props) {
             { label: "Tốc độ tải", value: "1.2s", sub: "Trung bình" },
             { label: "Core Web Vitals", value: "Tốt", sub: "LCP / CLS / INP" },
           ].map((item) => (
-            <div key={item.label} className={`rounded-xl p-4 ${isDark ? "bg-white/[0.04]" : "bg-gray-50"}`}>
+            <div
+              key={item.label}
+              className={`rounded-xl p-4 ${isDark ? "bg-white/[0.04]" : "bg-gray-50"}`}
+            >
               <div className={`text-xl font-bold ${t.text}`}>{item.value}</div>
               <div className={`text-sm font-medium ${t.textMuted}`}>{item.label}</div>
               <div className={`text-xs ${t.textFaint}`}>{item.sub}</div>
@@ -199,4 +267,3 @@ export function Dashboard({ t, isDark, onNavigate }: Props) {
     </div>
   );
 }
-

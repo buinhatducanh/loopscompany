@@ -78,13 +78,26 @@ function generateFallbackResponse(userMessage: string): string {
     );
   }
 
+  if (
+    (lower.includes("google") || lower.includes("5tb") || lower.includes("299") || lower.includes("gemini")) &&
+    (lower.includes("bảo hành") || lower.includes("chính sách") || lower.includes("hoàn tiền") || lower.includes("ban") || lower.includes("khóa"))
+  ) {
+    return (
+      "Dạ em thông tin rõ về chính sách gói **Google Pro 18 Tháng (299.000đ)** ạ:\n\n" +
+      "• Gói này **không áp dụng chính sách bảo hành** (không bảo hành 1 đổi 1 và không hoàn tiền sau khi đã cấp link/kích hoạt).\n" +
+      "• **Thời hạn chuẩn:** **18 tháng (540 ngày)** trong điều kiện tài khoản không bị Google hạn chế hoặc khóa (ban).\n" +
+      "• **Hỗ trợ:** Kỹ thuật viên LOOPS vẫn hỗ trợ hướng dẫn kích hoạt ban đầu qua Zalo **0378443602**.\n\n" +
+      "Anh/chị cần xem thêm chi tiết hoặc hỗ trợ kích hoạt có thể kết nối Zalo **0378443602** nhé ạ!"
+    );
+  }
+
   if (lower.includes("báo giá") || lower.includes("giá") || lower.includes("bao nhiêu")) {
     return (
       "Dạ em là **LOOPS CHAT BOT**, em gửi anh/chị thông tin bảng giá dịch vụ phổ biến nhất tại LOOPS:\n\n" +
       "• 🚀 Thuê Website theo tháng: chỉ từ 189.000đ/tháng (Landing Page) và 589.000đ/tháng (Web Bán Hàng Online có giỏ hàng).\n" +
       "• 💻 Thiết kế Website trọn gói mua đứt: Landing Page (3.890.000đ), Bán Hàng Online (6.890.000đ - tặng domain + hosting), Doanh Nghiệp (9.890.000đ).\n" +
       "• 📱 Mobile App: Gói Expo chỉ 399k/tháng; App Quản trị Doanh nghiệp từ 8tr - 18tr.\n" +
-      "• ⭐️ Google Pro 18 Tháng: 299.000đ (5TB Drive + Gemini AI Advanced).\n\n" +
+      "• ⭐️ Google Pro 18 Tháng: 299.000đ (5TB Drive + Gemini AI Advanced; chuẩn 18 tháng nếu Google không khóa, không áp dụng bảo hành).\n\n" +
       "Anh/chị có thể liên hệ trực tiếp Zalo: **0378443602** để nhận báo giá chiết khấu riêng theo ngành nghề nhé ạ!"
     );
   }

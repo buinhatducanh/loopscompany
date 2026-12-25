@@ -27,27 +27,29 @@ import { SiteConfigManager } from "./admin/SiteConfigManager";
 import { ContactManager } from "./admin/ContactManager";
 import { OrdersManager } from "./admin/OrdersManager";
 import { InvoiceManager } from "./admin/InvoiceManager";
+import { AiProManager } from "./admin/AiProManager";
 
 const NAV_ITEMS: { id: AdminTab; label: string; icon: typeof Layers3; group?: string }[] = [
-  { id: "dashboard",   label: "Tổng quan",    icon: BarChart3,         group: "main" },
-  { id: "sections",    label: "Section",      icon: Layers3,           group: "content" },
-  { id: "pricing",     label: "Bảng giá",     icon: MonitorSmartphone, group: "content" },
-  { id: "webpages",    label: "Gói web", icon: Laptop,         group: "content" },
-  { id: "hostings",    label: "Gói hosting",  icon: Server,            group: "content" },
-  { id: "clouds",      label: "Gói hạ tầng cloud", icon: Cloud,         group: "content" },
-  { id: "domains",     label: "Gói tên miền",  icon: Globe,             group: "content" },
-  { id: "seoPackages", label: "Gói SEO",       icon: TrendingUp,        group: "content" },
-  { id: "portfolio",   label: "Dự án",        icon: BarChart3,         group: "content" },
-  { id: "services",    label: "Dịch vụ",      icon: Sparkles,          group: "content" },
-  { id: "blog",        label: "Bài viết",     icon: BookOpen,          group: "content" },
-  { id: "contacts",    label: "Liên hệ",      icon: UserSquare2,       group: "content" },
-  { id: "orders",      label: "Đơn hàng",     icon: ShoppingBag,       group: "content" },
-  { id: "invoices",    label: "Hóa đơn & VietQR", icon: Receipt,       group: "content" },
-  { id: "users",       label: "Người dùng",   icon: Users,             group: "content" },
-  { id: "team",        label: "Đội ngũ",      icon: UserSquare2,       group: "content" },
-  { id: "siteConfig",  label: "Cấu hình Web", icon: Settings2,         group: "tools" },
-  { id: "seo",         label: "SEO",          icon: Globe,             group: "tools" },
-  { id: "appearance",  label: "Giao diện",    icon: Palette,           group: "tools" },
+  { id: "dashboard",   label: "Tổng quan",         icon: BarChart3,         group: "main" },
+  { id: "aiPro",       label: "Đơn gói AI Pro",    icon: Sparkles,          group: "business" },
+  { id: "orders",      label: "Tất cả đơn hàng",   icon: ShoppingBag,       group: "business" },
+  { id: "invoices",    label: "Hóa đơn & VietQR",  icon: Receipt,           group: "business" },
+  { id: "contacts",    label: "Liên hệ",           icon: UserSquare2,       group: "business" },
+  { id: "sections",    label: "Section",           icon: Layers3,           group: "content" },
+  { id: "pricing",     label: "Bảng giá",          icon: MonitorSmartphone, group: "content" },
+  { id: "webpages",    label: "Gói web",           icon: Laptop,            group: "content" },
+  { id: "hostings",    label: "Gói hosting",       icon: Server,            group: "content" },
+  { id: "clouds",      label: "Gói hạ tầng cloud", icon: Cloud,             group: "content" },
+  { id: "domains",     label: "Gói tên miền",      icon: Globe,             group: "content" },
+  { id: "seoPackages", label: "Gói SEO",           icon: TrendingUp,        group: "content" },
+  { id: "portfolio",   label: "Dự án",             icon: BarChart3,         group: "content" },
+  { id: "services",    label: "Dịch vụ",           icon: Sparkles,          group: "content" },
+  { id: "blog",        label: "Bài viết",          icon: BookOpen,          group: "content" },
+  { id: "users",       label: "Người dùng",        icon: Users,             group: "content" },
+  { id: "team",        label: "Đội ngũ",           icon: UserSquare2,       group: "content" },
+  { id: "siteConfig",  label: "Cấu hình Web",      icon: Settings2,         group: "tools" },
+  { id: "seo",         label: "SEO",               icon: Globe,             group: "tools" },
+  { id: "appearance",  label: "Giao diện",         icon: Palette,           group: "tools" },
 ];
 
 const STORAGE_KEY = "vietweb_admin_theme";
@@ -71,10 +73,21 @@ export function Admin({
   const [theme, setThemeState] = useState<AdminTheme>("dark");
   const [mounted, setMounted] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [aiProBadgeCount, setAiProBadgeCount] = useState<number>(0);
 
   useEffect(() => {
     setMounted(true);
     setThemeState(getStoredTheme());
+    fetch("/api/admin/dashboard-stats")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data) {
+          setAiProBadgeCount(
+            Number(data.aiProPendingCount || 0) + Number(data.aiProPaidCount || 0)
+          );
+        }
+      })
+      .catch(() => {});
   }, []);
 
   if (!mounted) {
@@ -112,9 +125,16 @@ export function Admin({
 
       {/* Nav */}
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-0.5">
-        {["main", "content", "tools"].map((group) => {
+        {["main", "business", "content", "tools"].map((group) => {
           const groupItems = NAV_ITEMS.filter((n) => n.group === group);
-          const groupLabel = group === "main" ? null : group === "content" ? "Nội dung" : "Công cụ";
+          const groupLabel =
+            group === "main"
+              ? null
+              : group === "business"
+              ? "Kinh doanh & Đơn hàng"
+              : group === "content"
+              ? "Nội dung"
+              : "Công cụ";
           return (
             <div key={group} className="mb-1">
               {groupLabel && (
@@ -132,7 +152,12 @@ export function Admin({
                     className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium ${isActive ? t.navActive : t.navItem}`}
                   >
                     <Icon className="h-4 w-4 shrink-0" />
-                    {item.label}
+                    <span className="flex-1 text-left truncate">{item.label}</span>
+                    {item.id === "aiPro" && aiProBadgeCount > 0 && (
+                      <span className="rounded-full bg-red-500/20 text-red-400 px-2 py-0.5 text-[10px] font-bold">
+                        {aiProBadgeCount}
+                      </span>
+                    )}
                   </button>
                 );
               })}
@@ -225,6 +250,7 @@ export function Admin({
         <main className="flex-1 overflow-y-auto">
           <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
             {activeTab === "dashboard"  && <Dashboard t={t} isDark={isDark} onNavigate={navigate2Tab} />}
+            {activeTab === "aiPro"      && <AiProManager t={t} isDark={isDark} onPendingCountChange={setAiProBadgeCount} />}
             {activeTab === "sections"   && <SectionManager t={t} isDark={isDark} />}
             {activeTab === "pricing"    && <PricingManager t={t} isDark={isDark} />}
             {activeTab === "webpages"   && <WebPageManager t={t} isDark={isDark} />}
@@ -238,7 +264,7 @@ export function Admin({
             {activeTab === "users"      && <UsersManager t={t} isDark={isDark} />}
             {activeTab === "team"       && <TeamManager t={t} isDark={isDark} />}
             {activeTab === "contacts"   && <ContactManager t={t} isDark={isDark} />}
-            {activeTab === "orders"     && <OrdersManager t={t} isDark={isDark} />}
+            {activeTab === "orders"     && <OrdersManager t={t} isDark={isDark} onNavigate={navigate2Tab} />}
             {activeTab === "invoices"   && <InvoiceManager t={t} isDark={isDark} />}
             { activeTab === "seo"        && <SeoManager t={t} isDark={isDark} /> }
             { activeTab === "siteConfig" && <SiteConfigManager t={t} isDark={isDark} /> }

@@ -160,7 +160,7 @@ export function GoogleProAdSpotlightSection() {
                 </div>
                 <div style={{ fontSize: 12.5, color: "rgba(255, 255, 255, 0.85)" }}>
                   Chi phí tài trợ: <strong style={{ color: "#ffffff", fontWeight: 800 }}>299.000đ</strong>{" "}
-                  trọn gói 18 tháng
+                  chuẩn 18 tháng*
                   <span style={{ color: TEXT35, marginLeft: 8, fontSize: 11.5 }}>
                     (Tiết kiệm 85% chi phí lưu trữ)
                   </span>
@@ -358,9 +358,26 @@ export function GoogleProAdSpotlightSection() {
 
                 <div className="inline-flex items-center gap-2 text-xs text-slate-400">
                   <CheckCircle2 size={14} className="text-emerald-400 flex-shrink-0" />
-                  <span>Bảo hành 18 Tháng · Hơn 3.400+ khách hàng tin dùng</span>
+                  <span>Hỗ trợ kích hoạt 24/7 · Hơn 3.400+ khách hàng tin dùng</span>
                 </div>
               </div>
+              <p
+                style={{
+                  fontSize: 10.5,
+                  color: "rgba(255, 255, 255, 0.36)",
+                  margin: "10px 0 0",
+                  lineHeight: 1.5,
+                }}
+              >
+                *Thời hạn chuẩn 18 tháng nếu tài khoản không bị Google hạn chế hoặc khóa (ban). Chi tiết áp dụng xem tại{" "}
+                <Link
+                  href="/google-pro#chinh-sach-dich-vu"
+                  style={{ color: "rgba(255, 255, 255, 0.48)", textDecoration: "underline" }}
+                >
+                  chính sách dịch vụ
+                </Link>
+                .
+              </p>
             </div>
 
             {/* CỘT SMARTPHONE MOCKUP VIDEO CHO DESKTOP (chỉ hiện trên lg) */}

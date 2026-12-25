@@ -5,7 +5,7 @@ import { SITE_URLS } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Nâng Cấp Google Pro 18 Tháng Chỉ 299K — 5TB Dung Lượng & Gemini 3.8 Flash AI | LOOP",
   description:
-    "Ưu đãi độc quyền nâng cấp Google Pro 18 tháng chính chủ chỉ 299.000đ. Nhận 5.000 GB (5TB) dung lượng Google Drive & Google Photos gốc, Gemini 3.8 Flash & Gemini Advanced AI thế hệ mới nhất. Tự động kích hoạt 30s qua VietQR Techcombank, bảo hành 1 đổi 1 suốt 18 tháng.",
+    "Ưu đãi độc quyền nâng cấp Google Pro 18 tháng chính chủ chỉ 299.000đ. Nhận 5.000 GB (5TB) dung lượng Google Drive & Google Photos gốc, Gemini 3.8 Flash & Gemini Advanced AI thế hệ mới nhất. Tự động kích hoạt 30s qua VietQR Techcombank, thời hạn chuẩn 18 tháng theo chính sách dịch vụ.",
   keywords: [
     "nâng cấp google pro",
     "google pro 18 tháng",
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Nâng Cấp Google Pro 18 Tháng Chỉ 299K — 5TB & Gemini 3.8 Flash AI Advanced",
     description:
-      "Tự động kích hoạt trực tiếp trên Gmail chính chủ. Không cần mật khẩu, bảo mật 100%, bảo hành 18 tháng 1 đổi 1. Quét VietQR nhận link kích hoạt tức thì trong 30 giây.",
+      "Tự động kích hoạt trực tiếp trên Gmail chính chủ. Không cần mật khẩu, bảo mật 100%, thời hạn chuẩn 18 tháng*. Quét VietQR nhận link kích hoạt tức thì trong 30 giây.",
     type: "website",
     url: `${SITE_URLS.primary}/google-pro`,
     siteName: "LOOPS Company",
@@ -69,7 +69,7 @@ export default function GoogleProPage() {
         name: "Gói Nâng Cấp Google Pro 18 Tháng (5TB Storage & Gemini 3.8 Flash AI Advanced)",
         image: `${SITE_URLS.primary}/img/ads-google-pro-stopped.jpg`,
         description:
-          "Dịch vụ nâng cấp Google Pro 18 tháng trọn gói trên chính Gmail cá nhân. Dung lượng 5.000 GB Google Drive & Google Photos, Gemini 3.8 Flash & Gemini Advanced AI.",
+          "Dịch vụ nâng cấp Google Pro 18 tháng trên chính Gmail cá nhân. Dung lượng 5.000 GB Google Drive & Google Photos, Gemini 3.8 Flash & Gemini Advanced AI. Thời hạn chuẩn 18 tháng trong điều kiện tài khoản hoạt động bình thường theo chính sách Google.",
         brand: {
           "@type": "Brand",
           name: "Google One / LOOPS Solutions",
@@ -148,10 +148,10 @@ export default function GoogleProPage() {
           },
           {
             "@type": "Question",
-            name: "Chính sách bảo hành gói 18 tháng như thế nào?",
+            name: "Chính sách bảo hành và thời hạn sử dụng gói 18 tháng như thế nào?",
             acceptedAnswer: {
               "@type": "Answer",
-              text: "Cam kết bảo hành 1 đổi 1 trong suốt 18 tháng sử dụng (540 ngày). Đội ngũ kỹ thuật hỗ trợ qua Zalo 24/7.",
+              text: "Gói dịch vụ không áp dụng chính sách bảo hành (không bảo hành 1 đổi 1, không hoàn tiền sau khi đã cấp link/kích hoạt). Thời hạn sử dụng chuẩn là 18 tháng (540 ngày) nếu tài khoản không bị Google hạn chế, tạm ngưng hoặc khóa (ban). LOOPS hỗ trợ kỹ thuật hướng dẫn kích hoạt ban đầu qua Zalo 24/7.",
             },
           },
         ],

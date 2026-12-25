@@ -91,23 +91,6 @@ export function LoopsChatWidget() {
     }
   }, [isOpen, view, currentSession?.messages, isStreaming, streamingContent]);
 
-  // Lắng nghe sự kiện mở chat từ ngoài trang (ví dụ từ /du-an)
-  useEffect(() => {
-    const handleCustomOpen = (e: CustomEvent<OpenChatOptions>) => {
-      chatStore.setOpen(true);
-      if (e.detail?.prefillLead?.templateTitle) {
-        chatStore.setFastIntake(true, e.detail.prefillLead.templateTitle);
-      } else if (e.detail?.message) {
-        setInput(e.detail.message);
-        if (e.detail.autoSend) {
-          setTimeout(() => handleSend(e.detail.message), 300);
-        }
-      }
-    };
-    window.addEventListener("loops:open-chat" as any, handleCustomOpen);
-    return () => window.removeEventListener("loops:open-chat" as any, handleCustomOpen);
-  }, []);
-
   // Xử lý gửi tin nhắn SSE Streaming
   const handleSend = useCallback(
     async (textToSend?: string) => {
@@ -173,6 +156,29 @@ export function LoopsChatWidget() {
     },
     [input, isStreaming, currentSession]
   );
+
+  const handleSendRef = useRef(handleSend);
+  useEffect(() => {
+    handleSendRef.current = handleSend;
+  }, [handleSend]);
+
+  // Lắng nghe sự kiện mở chat từ ngoài trang (ví dụ từ /du-an)
+  useEffect(() => {
+    const handleCustomOpen = (e: CustomEvent<OpenChatOptions>) => {
+      chatStore.setOpen(true);
+      if (e.detail?.prefillLead?.templateTitle) {
+        chatStore.setFastIntake(true, e.detail.prefillLead.templateTitle);
+      } else if (e.detail?.message) {
+        setInput(e.detail.message);
+        if (e.detail.autoSend) {
+          setTimeout(() => handleSendRef.current(e.detail.message), 300);
+        }
+      }
+    };
+    const listener = handleCustomOpen as EventListener;
+    window.addEventListener("loops:open-chat", listener);
+    return () => window.removeEventListener("loops:open-chat", listener);
+  }, []);
 
   return (
     <>
@@ -245,7 +251,10 @@ export function LoopsChatWidget() {
                 onClose={() => chatStore.setFastIntake(false)}
                 onSuccess={(summary) => {
                   chatStore.setFastIntake(false);
-                  const msg = `✅ **ĐÃ TIẾP NHẬN ĐĂNG KÝ THIẾT KẾ WEB**\n- **Mã:** \`${summary.requestCode}\`\n- **Khách hàng:** ${summary.name} (${summary.phone})\n- **Dịch vụ:** ${summary.serviceType}\n- **Mẫu:** ${summary.templateTitle || "Tư vấn riêng"}\n\nChuyên viên tư vấn đang kết nối qua số Zalo **${summary.phone}** trong ít phút nữa!`;
+                  const isAiPro = summary.requestCode.startsWith("GG18M-");
+                  const msg = isAiPro
+                    ? `✅ **ĐÃ TẠO ĐƠN ĐĂNG KÝ GOOGLE AI PRO 5TB**\n- **Mã đơn:** \`${summary.requestCode}\`\n- **Khách hàng:** ${summary.name} (${summary.phone})\n- **Thanh toán & nhận link tại:** https://www.loops.vn/google-pro/tra-cuu?code=${summary.requestCode}\n\nEm gửi link quét VietQR để anh/chị thanh toán và nhận kích hoạt ngay ạ!`
+                    : `✅ **ĐÃ TIẾP NHẬN ĐĂNG KÝ THIẾT KẾ WEB**\n- **Mã:** \`${summary.requestCode}\`\n- **Khách hàng:** ${summary.name} (${summary.phone})\n- **Dịch vụ:** ${summary.serviceType}\n- **Mẫu:** ${summary.templateTitle || "Tư vấn riêng"}\n\nChuyên viên tư vấn đang kết nối qua số Zalo **${summary.phone}** trong ít phút nữa!`;
                   handleSend(msg);
                 }}
               />

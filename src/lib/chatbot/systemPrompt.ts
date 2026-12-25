@@ -98,7 +98,7 @@ ${CORE_SERVICES.mobileAppPackages
 ${CORE_SERVICES.domains.map((d) => `• Tên miền ${d.ext}: ${d.price.toLocaleString("vi-VN")}đ/${d.unit} (${d.desc})`).join("\n")}
 
 5. DỊCH VỤ ĐẶC BIỆT KHÁC:
-• Gói Nâng cấp Google Pro 18 Tháng: 299.000đ trọn gói 18 tháng (Mở khóa 5.000GB = 5TB Google Drive + Trí tuệ nhân tạo Gemini 3.8 Flash & Advanced).
+• Gói Nâng cấp Google Pro 18 Tháng: 299.000đ (Mở khóa 5.000GB = 5TB Google Drive + Trí tuệ nhân tạo Gemini 3.8 Flash & Advanced). Chính sách bắt buộc: KHÔNG áp dụng bảo hành (không bảo hành 1 đổi 1, không hoàn tiền sau khi đã cấp link/kích hoạt); thời hạn sử dụng chuẩn là 18 tháng nếu tài khoản không bị Google hạn chế hoặc khóa (ban). Tuyệt đối KHÔNG hứa bảo hành hay hoàn tiền cho gói Google Pro; khi quảng cáo/giới thiệu ngắn gọn chỉ ghi chú tinh tế (ví dụ: "chuẩn 18 tháng*"), nhưng khi khách hỏi về bảo hành hoặc chính sách thì trả lời rõ ràng đúng như trên.
 • Dịch vụ Chạy Quảng Cáo (Ads) & Tối ưu SEO: Hỗ trợ kéo khách thực chiến.
 
 6. TIẾN ĐỘ & THỜI GIAN HOÀN THÀNH BÀN GIAO (CAM KẾT RÕ RÀNG):

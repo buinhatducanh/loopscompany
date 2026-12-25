@@ -91,7 +91,7 @@ export function ContactManager({ t, isDark }: Props) {
           name: lead.name,
           email: lead.email,
           phone: lead.phone,
-          type: lead.source,
+          type: lead.source === "chatbox_ai_pro" ? "google_pro_18m" : lead.source,
           details: lead.details 
             ? { ...lead.details, message: lead.message } 
             : { message: lead.message }
@@ -361,7 +361,7 @@ export function ContactManager({ t, isDark }: Props) {
 
             <div className="mt-8 flex justify-end gap-3">
               <button onClick={() => setViewLead(null)} className={`px-5 py-2 text-sm font-medium rounded-xl transition-colors ${t.btnGhost}`}>Đóng</button>
-              {(viewLead.source === "rental" || viewLead.source === "purchase") && viewLead.status !== "đã lên đơn" && (
+              {(viewLead.source === "rental" || viewLead.source === "purchase" || viewLead.source === "chatbox_ai_pro") && viewLead.status !== "đã lên đơn" && (
                 <button 
                   onClick={() => handleCreateOrder(viewLead)}
                   className="px-5 py-2 text-sm font-semibold rounded-xl bg-amber-500 hover:bg-amber-600 text-black shadow-sm transition-colors"

@@ -20,6 +20,7 @@ import {
 import {
   GOOGLE_PRO_CONFIG,
   getVietQrUrl,
+  type AiProPublicConfig,
 } from "@/lib/google-pro-config";
 import { Footer } from "@/components/layout/Footer";
 
@@ -31,8 +32,12 @@ interface OrderData {
   phone?: string | null;
   status: string; // "pending" | "paid" | "completed" | "cancelled"
   amount: number;
-  activationLink: string;
+  durationMonths?: number;
+  activationLink: string | null;
   paidAt?: string | null;
+  activatedAt?: string | null;
+  expiresAt?: string | null;
+  daysRemaining?: number | null;
   createdAt: string;
 }
 
@@ -41,11 +46,33 @@ function LookupContent() {
   const initialCode = searchParams.get("code") || "";
   const initialEmail = searchParams.get("email") || "";
 
+  const [runtimeConfig, setRuntimeConfig] = useState<AiProPublicConfig>({
+    price: GOOGLE_PRO_CONFIG.price,
+    originalPrice: GOOGLE_PRO_CONFIG.originalPrice,
+    durationMonths: GOOGLE_PRO_CONFIG.durationMonths,
+    storageGb: GOOGLE_PRO_CONFIG.storageGb,
+    bankId: GOOGLE_PRO_CONFIG.bankId,
+    bankName: GOOGLE_PRO_CONFIG.bankName,
+    accountNumber: GOOGLE_PRO_CONFIG.accountNumber,
+    accountName: GOOGLE_PRO_CONFIG.accountName,
+    zaloSupport: GOOGLE_PRO_CONFIG.zaloSupport,
+    hotline: GOOGLE_PRO_CONFIG.hotline,
+  });
   const [inputVal, setInputVal] = useState(initialCode || initialEmail || "");
   const [order, setOrder] = useState<OrderData | null>(null);
+  const [ordersList, setOrdersList] = useState<OrderData[]>([]);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copiedField, setCopiedField] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/google-pro/config", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.config) setRuntimeConfig(data.config);
+      })
+      .catch(() => {});
+  }, []);
 
   const doSearch = async (query: string) => {
     const q = query.trim();
@@ -71,8 +98,10 @@ function LookupContent() {
             "Không tìm thấy đơn hàng tương ứng. Vui lòng kiểm tra lại mã đơn hoặc Gmail."
         );
         setOrder(null);
+        setOrdersList([]);
       } else {
         setOrder(data.order);
+        setOrdersList(Array.isArray(data.orders) ? data.orders : [data.order]);
         if (data.order.status === "paid" || data.order.status === "completed") {
           try {
             confetti({
@@ -136,10 +165,10 @@ function LookupContent() {
 
   const vietQrUrl = order
     ? getVietQrUrl(
-        GOOGLE_PRO_CONFIG.bankId,
-        GOOGLE_PRO_CONFIG.accountNumber,
-        GOOGLE_PRO_CONFIG.accountName,
-        order.amount || GOOGLE_PRO_CONFIG.price,
+        runtimeConfig.bankId,
+        runtimeConfig.accountNumber,
+        runtimeConfig.accountName,
+        order.amount || runtimeConfig.price,
         order.code
       )
     : "";
@@ -262,6 +291,27 @@ function LookupContent() {
         </div>
 
         {/* Kết quả đơn hàng */}
+        {ordersList.length > 1 && (
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <span className="text-xs text-slate-400">
+              Tìm thấy {ordersList.length} đơn hàng theo Gmail này:
+            </span>
+            {ordersList.map((item) => (
+              <button
+                key={item.id}
+                onClick={() => setOrder(item)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-mono font-bold transition cursor-pointer border ${
+                  order?.id === item.id
+                    ? "bg-[#d43b1f] text-white border-[#d43b1f]"
+                    : "bg-white/5 text-slate-300 border-white/15 hover:bg-white/10"
+                }`}
+              >
+                {item.code} ({item.status === "paid" || item.status === "completed" ? "Đã TT" : "Chờ TT"})
+              </button>
+            ))}
+          </div>
+        )}
+
         {order && (
           <div className="bg-gradient-to-b from-[#0e1017] to-[#07080c] border-2 border-white/20 rounded-3xl p-6 sm:p-10 shadow-2xl relative overflow-hidden">
             {/* Status Header */}
@@ -293,7 +343,7 @@ function LookupContent() {
               <div className="bg-white/[0.03] border border-white/10 rounded-2xl p-4">
                 <span className="text-xs text-slate-400 block mb-1">Gói dịch vụ</span>
                 <strong className="text-base text-white block">Google Pro 18 Tháng (5TB &amp; Gemini 3.8 Flash AI)</strong>
-                <span className="text-xs text-amber-300 font-bold mt-1 block">299.000đ (Trọn gói 540 ngày)</span>
+                <span className="text-xs text-amber-300 font-bold mt-1 block">299.000đ (Chuẩn 18 tháng / 540 ngày*)</span>
               </div>
 
               <div className="bg-white/[0.03] border border-white/10 rounded-2xl p-4">
@@ -301,12 +351,15 @@ function LookupContent() {
                 <strong className="text-base text-white font-mono block break-all">{order.email}</strong>
                 <span className="text-xs text-slate-400 mt-1 block">
                   Ngày đặt: {new Date(order.createdAt).toLocaleDateString("vi-VN")}
+                  {order.expiresAt && (order.status === "paid" || order.status === "completed") && (
+                    <> · Chuẩn hết hạn: {new Date(order.expiresAt).toLocaleDateString("vi-VN")}</>
+                  )}
                 </span>
               </div>
             </div>
 
             {/* TRƯỜNG HỢP 1: ĐÃ THANH TOÁN -> CẤP LINK KÍCH HOẠT */}
-            {(order.status === "paid" || order.status === "completed") && (
+            {(order.status === "paid" || order.status === "completed") && order.activationLink && (
               <div className="bg-emerald-500/10 border-2 border-emerald-500/40 rounded-3xl p-6 sm:p-8 space-y-6">
                 <div className="flex items-center gap-3">
                   <div className="w-12 h-12 rounded-2xl bg-emerald-500 flex items-center justify-center text-black font-black text-2xl shadow-lg">
@@ -339,7 +392,7 @@ function LookupContent() {
                     {order.activationLink}
                   </span>
                   <button
-                    onClick={() => handleCopy(order.activationLink, "link")}
+                    onClick={() => handleCopy(order.activationLink || "", "link")}
                     className="shrink-0 bg-white/10 hover:bg-white/20 text-white text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1.5 cursor-pointer"
                   >
                     <Copy size={13} />
@@ -386,17 +439,17 @@ function LookupContent() {
                   <div className="space-y-3 text-xs sm:text-sm text-slate-200">
                     <div className="bg-black/50 p-3 rounded-xl border border-white/10">
                       <span className="text-slate-400 block text-xs">Ngân hàng:</span>
-                      <strong className="text-white">{GOOGLE_PRO_CONFIG.bankName}</strong>
+                      <strong className="text-white">{runtimeConfig.bankName}</strong>
                     </div>
                     <div className="bg-black/50 p-3 rounded-xl border border-white/10 flex items-center justify-between gap-4">
                       <div>
                         <span className="text-slate-400 block text-xs">Số tài khoản:</span>
                         <strong className="text-amber-300 font-mono text-base">
-                          {GOOGLE_PRO_CONFIG.accountNumber}
+                          {runtimeConfig.accountNumber}
                         </strong>
                       </div>
                       <button
-                        onClick={() => handleCopy(GOOGLE_PRO_CONFIG.accountNumber, "stk")}
+                        onClick={() => handleCopy(runtimeConfig.accountNumber, "stk")}
                         className="text-xs bg-white/10 hover:bg-white/20 px-2 py-1 rounded-md"
                       >
                         {copiedField === "stk" ? "Đã chép" : "Chép"}
@@ -418,7 +471,9 @@ function LookupContent() {
                     </div>
                     <div className="bg-black/50 p-3 rounded-xl border border-white/10">
                       <span className="text-slate-400 block text-xs">Số tiền:</span>
-                      <strong className="text-emerald-400 text-lg font-black">299.000đ</strong>
+                      <strong className="text-emerald-400 text-lg font-black">
+                        {(order.amount || runtimeConfig.price).toLocaleString("vi-VN")}đ
+                      </strong>
                     </div>
                   </div>
                 </div>
@@ -432,9 +487,17 @@ function LookupContent() {
 
             {/* Hỗ trợ kỹ thuật viên */}
             <div className="mt-8 pt-6 border-t border-white/10 flex flex-wrap items-center justify-between gap-4 text-xs sm:text-sm text-slate-300">
-              <div className="flex items-center gap-2">
-                <ShieldCheck size={18} className="text-emerald-400" />
-                <span>Bảo hành 1 đổi 1 suốt 18 tháng (540 ngày)</span>
+              <div className="flex items-center gap-2 text-slate-400">
+                <ShieldCheck size={18} className="text-slate-400 shrink-0" />
+                <span>
+                  Hỗ trợ kích hoạt Zalo 24/7 · Chuẩn 18 tháng*{" "}
+                  <Link
+                    href="/google-pro#chinh-sach-dich-vu"
+                    className="underline underline-offset-2 hover:text-slate-200 transition"
+                  >
+                    (xem chính sách)
+                  </Link>
+                </span>
               </div>
 
               <div className="flex items-center gap-3">

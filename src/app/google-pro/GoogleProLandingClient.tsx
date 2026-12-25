@@ -44,6 +44,7 @@ import {
   GOOGLE_PRO_MEDIA,
   generateOrderCode,
   getVietQrUrl,
+  type AiProPublicConfig,
 } from "@/lib/google-pro-config";
 import { VerticalAdVideo } from "@/components/ads/VerticalAdVideo";
 import { FloatingZalo } from "@/components/layout/FloatingZalo";
@@ -88,7 +89,7 @@ const VERIFIED_REVIEWS = [
     city: "Hà Nội",
     rating: 5,
     date: "25/10/2026",
-    text: "Quét VietQR 20s là nhận link, vào check Drive nhảy vọt lên 5.000 GB ngay. Gemini 3.8 Flash hỗ trợ viết prompt và xử lý ảnh siêu nhạy. Bảo hành 18 tháng chuẩn 1 đổi 1 rất yên tâm.",
+    text: "Quét VietQR 20s là nhận link, vào check Drive nhảy vọt lên 5.000 GB ngay. Gemini 3.8 Flash hỗ trợ viết prompt và xử lý ảnh siêu nhạy. Hỗ trợ kích hoạt qua Zalo rất nhanh gọn.",
   },
   {
     author: "Thanh Mai",
@@ -104,7 +105,7 @@ const VERIFIED_REVIEWS = [
     city: "Đà Nẵng",
     rating: 5,
     date: "20/10/2026",
-    text: "Tôi đã mua cho cả team 6 tài khoản. LOOPS xuất đầy đủ thông tin hóa đơn và bảo hành điện tử theo Gmail. Kỹ thuật viên phản hồi qua Zalo chỉ sau 1 phút.",
+    text: "Tôi đã mua cho cả team 6 tài khoản. LOOPS xuất đầy đủ thông tin hóa đơn và tra cứu đơn hàng điện tử theo Gmail. Kỹ thuật viên phản hồi qua Zalo chỉ sau 1 phút.",
   },
   {
     author: "Minh Trang",
@@ -128,7 +129,7 @@ const VERIFIED_REVIEWS = [
     city: "Hà Nội",
     rating: 5,
     date: "12/10/2026",
-    text: "Chính sách bảo hành 540 ngày (18 tháng) minh bạch, có trang tra cứu trực tiếp theo Gmail. Không lo mất dữ liệu kế toán vì lưu trực tiếp trên đám mây chuẩn của Google.",
+    text: "Điều khoản dịch vụ và trang tra cứu trực tiếp theo Gmail rất minh bạch. Không lo mất dữ liệu kế toán vì lưu trực tiếp trên đám mây chuẩn của Google.",
   },
 ];
 
@@ -142,8 +143,8 @@ const FAQS = [
     a: "Giữ nguyên 100%. Toàn bộ hình ảnh, tài liệu và dữ liệu cũ của bạn trên Gmail/Drive/Photos vẫn nguyên vẹn. Gói Google Pro nâng hạn mức lưu trữ của tài khoản từ 15GB lên 5.000GB (5TB) và mở khóa Gemini AI ngay lập tức.",
   },
   {
-    q: "Chính sách bảo hành 18 tháng (1 đổi 1) diễn ra như thế nào?",
-    a: "LOOPS cam kết bảo hành 1 đổi 1 trong suốt 540 ngày (18 tháng). Nếu tài khoản của bạn gặp bất kỳ vấn đề nào về dung lượng hoặc quyền lợi AI, kỹ thuật viên LOOPS sẽ xử lý khắc phục hoặc cấp link mới trong vòng 15-30 phút qua kênh Zalo 24/7.",
+    q: "Chính sách bảo hành và thời hạn sử dụng gói 18 tháng như thế nào?",
+    a: "Gói Google Pro tại mức giá trợ giá không áp dụng chính sách bảo hành (không bảo hành 1 đổi 1 và không hoàn tiền sau khi đã cấp link/kích hoạt thành công). Thời hạn sử dụng chuẩn là 18 tháng (540 ngày) nếu tài khoản không bị Google hạn chế, tạm ngưng hoặc khóa (ban). LOOPS vẫn hỗ trợ kỹ thuật hướng dẫn kích hoạt ban đầu và tra cứu lại đơn hàng qua Zalo 24/7.",
   },
   {
     q: "Sau khi chuyển khoản VietQR, bao lâu tôi nhận được link kích hoạt?",
@@ -151,7 +152,7 @@ const FAQS = [
   },
   {
     q: "Nếu vô tình tắt trình duyệt sau khi chuyển khoản thì làm sao lấy lại link?",
-    a: "Bạn hoàn toàn yên tâm. Bạn chỉ cần truy cập trang 'Tra cứu đơn' (hoặc dùng khung tra cứu bảo hành ngay trên trang này), nhập Gmail hoặc mã đơn hàng (ví dụ: GG18M-XXXX) là hệ thống sẽ hiển thị lại link kích hoạt và tình trạng bảo hành ngay lập tức.",
+    a: "Bạn hoàn toàn yên tâm. Bạn chỉ cần truy cập trang 'Tra cứu đơn' (hoặc dùng khung tra cứu đơn hàng ngay trên trang này), nhập Gmail hoặc mã đơn hàng (ví dụ: GG18M-XXXX) là hệ thống sẽ hiển thị lại link kích hoạt và trạng thái đơn hàng ngay lập tức.",
   },
   {
     q: "Doanh nghiệp hoặc cá nhân cần hóa đơn, hợp đồng có được hỗ trợ không?",
@@ -161,6 +162,18 @@ const FAQS = [
 
 export default function GoogleProLandingClient() {
   const [mounted, setMounted] = useState(false);
+  const [runtimeConfig, setRuntimeConfig] = useState<AiProPublicConfig>({
+    price: GOOGLE_PRO_CONFIG.price,
+    originalPrice: GOOGLE_PRO_CONFIG.originalPrice,
+    durationMonths: GOOGLE_PRO_CONFIG.durationMonths,
+    storageGb: GOOGLE_PRO_CONFIG.storageGb,
+    bankId: GOOGLE_PRO_CONFIG.bankId,
+    bankName: GOOGLE_PRO_CONFIG.bankName,
+    accountNumber: GOOGLE_PRO_CONFIG.accountNumber,
+    accountName: GOOGLE_PRO_CONFIG.accountName,
+    zaloSupport: GOOGLE_PRO_CONFIG.zaloSupport,
+    hotline: GOOGLE_PRO_CONFIG.hotline,
+  });
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [orderCode, setOrderCode] = useState("GG18M-PRO");
@@ -178,7 +191,7 @@ export default function GoogleProLandingClient() {
   const [showStickyCta, setShowStickyCta] = useState(false);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
-  // Quick Inline Warranty Lookup State
+  // Quick Inline Order Lookup State
   const [lookupQuery, setLookupQuery] = useState("");
   const [lookupLoading, setLookupLoading] = useState(false);
   const [lookupResult, setLookupResult] = useState<{
@@ -213,6 +226,15 @@ export default function GoogleProLandingClient() {
     } catch {
       setOrderCode(generateOrderCode());
     }
+
+    fetch("/api/google-pro/config", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.config) {
+          setRuntimeConfig(data.config);
+        }
+      })
+      .catch(() => {});
 
     // Biến động số người xem trực tiếp
     const viewerTimer = setInterval(() => {
@@ -327,10 +349,13 @@ export default function GoogleProLandingClient() {
             clearInterval(interval);
             setActivationLink(data.order.activationLink);
             setPaymentWarning(null);
+            try {
+              sessionStorage.removeItem("loop_gg_order_code");
+            } catch {}
             playSuccessChime();
             setStep("success");
             trackAdsEvent("Purchase", {
-              value: 299000,
+              value: runtimeConfig.price,
               currency: "VND",
               order_id: orderCode,
             });
@@ -343,7 +368,7 @@ export default function GoogleProLandingClient() {
     }, 2000);
 
     return () => clearInterval(interval);
-  }, [step, orderCode]);
+  }, [step, orderCode, runtimeConfig.price]);
 
   const handleProceedPayment = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -352,24 +377,46 @@ export default function GoogleProLandingClient() {
     setIsSubmitting(true);
     setPaymentWarning(null);
 
+    let activeCode = orderCode;
     trackAdsEvent("InitiateCheckout", {
-      value: 299000,
+      value: runtimeConfig.price,
       currency: "VND",
-      order_id: orderCode,
+      order_id: activeCode,
       email,
     });
 
     try {
-      await fetch("/api/google-pro/order", {
+      const res = await fetch("/api/google-pro/order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          orderCode,
+          orderCode: activeCode,
           email,
           phone,
           status: "pending",
         }),
       });
+
+      if (res.status === 409) {
+        const errData = await res.json().catch(() => ({}));
+        const freshCode = errData.newOrderCode || generateOrderCode();
+        activeCode = freshCode;
+        setOrderCode(freshCode);
+        try {
+          sessionStorage.setItem("loop_gg_order_code", freshCode);
+        } catch {}
+
+        await fetch("/api/google-pro/order", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            orderCode: freshCode,
+            email,
+            phone,
+            status: "pending",
+          }),
+        });
+      }
     } catch {}
 
     setIsSubmitting(false);
@@ -397,10 +444,13 @@ export default function GoogleProLandingClient() {
         data.order.activationLink
       ) {
         setActivationLink(data.order.activationLink);
+        try {
+          sessionStorage.removeItem("loop_gg_order_code");
+        } catch {}
         playSuccessChime();
         setStep("success");
         trackAdsEvent("Purchase", {
-          value: 299000,
+          value: runtimeConfig.price,
           currency: "VND",
           order_id: orderCode,
         });
@@ -428,7 +478,7 @@ export default function GoogleProLandingClient() {
     }
   };
 
-  // Tra cứu nhanh bảo hành trực tuyến ngay tại trang
+  // Tra cứu nhanh đơn hàng trực tuyến ngay tại trang
   const handleQuickLookup = async (e: React.FormEvent) => {
     e.preventDefault();
     const q = lookupQuery.trim();
@@ -456,7 +506,7 @@ export default function GoogleProLandingClient() {
           found: false,
           error:
             data.error ||
-            "Không tìm thấy thông tin đơn hàng hoặc bảo hành tương ứng. Vui lòng kiểm tra lại địa chỉ Gmail hoặc mã đơn (GG18M-XXXX).",
+            "Không tìm thấy thông tin đơn hàng tương ứng. Vui lòng kiểm tra lại địa chỉ Gmail hoặc mã đơn (GG18M-XXXX).",
         });
       }
     } catch {
@@ -470,10 +520,10 @@ export default function GoogleProLandingClient() {
   };
 
   const vietQrUrl = getVietQrUrl(
-    GOOGLE_PRO_CONFIG.bankId,
-    GOOGLE_PRO_CONFIG.accountNumber,
-    GOOGLE_PRO_CONFIG.accountName,
-    GOOGLE_PRO_CONFIG.price,
+    runtimeConfig.bankId,
+    runtimeConfig.accountNumber,
+    runtimeConfig.accountName,
+    runtimeConfig.price,
     orderCode
   );
 
@@ -491,7 +541,7 @@ export default function GoogleProLandingClient() {
             </span>
             <span className="font-medium text-[11px] sm:text-xs">
               Hệ thống cấp phát bản quyền Google Pro &amp; Gemini AI tự động 24/7 ·{" "}
-              <strong className="text-amber-400 font-bold">299.000đ</strong> trọn gói 18 tháng
+              <strong className="text-amber-400 font-bold">299.000đ</strong> gói chuẩn 18 tháng*
             </span>
           </div>
 
@@ -512,11 +562,11 @@ export default function GoogleProLandingClient() {
             </div>
 
             <Link
-              href="#bao-hanh-18-thang"
+              href="#chinh-sach-dich-vu"
               className="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold text-amber-300 hover:text-white underline underline-offset-2"
             >
-              <ShieldCheck size={12} />
-              <span>Chính sách bảo hành 18T</span>
+              <FileText size={12} />
+              <span>Chính sách dịch vụ</span>
             </Link>
           </div>
         </div>
@@ -545,9 +595,9 @@ export default function GoogleProLandingClient() {
             <a href="#tinh-nang-5tb" className="hover:text-amber-400 transition">
               5TB &amp; Gemini AI
             </a>
-            <a href="#bao-hanh-18-thang" className="hover:text-amber-400 transition flex items-center gap-1 text-zinc-200">
-              <ShieldCheck size={13} className="text-emerald-400" />
-              <span>Bảo Hành 18 Tháng</span>
+            <a href="#chinh-sach-dich-vu" className="hover:text-amber-400 transition flex items-center gap-1 text-zinc-200">
+              <FileText size={13} className="text-emerald-400" />
+              <span>Chính Sách Gói</span>
             </a>
             <a href="#bang-so-sanh" className="hover:text-amber-400 transition">
               Bảng So Sánh
@@ -575,7 +625,7 @@ export default function GoogleProLandingClient() {
               className="text-xs font-semibold text-zinc-200 hover:text-white bg-zinc-800/90 hover:bg-zinc-700 px-3 py-1.5 rounded-lg border border-zinc-700 transition flex items-center gap-1.5"
             >
               <Search size={13} className="text-amber-400" />
-              <span>Tra cứu bảo hành</span>
+              <span>Tra cứu đơn hàng</span>
             </Link>
 
             <a
@@ -609,7 +659,7 @@ export default function GoogleProLandingClient() {
               {/* Trust Badge */}
               <div className="inline-flex items-center gap-2 bg-gradient-to-r from-amber-500/15 via-purple-500/15 to-emerald-500/15 border border-amber-500/30 px-3.5 py-1 rounded-full text-xs text-amber-300 font-semibold shadow-inner">
                 <Sparkles size={13} className="text-amber-400" />
-                <span>GMAIL CHÍNH CHỦ · BẢO HÀNH 18 THÁNG (540 NGÀY)</span>
+                <span>GMAIL CHÍNH CHỦ · CHUẨN 18 THÁNG*</span>
               </div>
 
               {/* Headline */}
@@ -641,7 +691,7 @@ export default function GoogleProLandingClient() {
                       ctaLink="#checkout-terminal"
                       title="Google Pro 5TB & AI"
                       price="299.000đ"
-                      discountText="Trọn gói 18 tháng"
+                      discountText="Chuẩn 18 tháng*"
                       badge="5TB"
                       className="w-full rounded-xl overflow-hidden shadow-xl"
                     />
@@ -683,11 +733,11 @@ export default function GoogleProLandingClient() {
 
                 <div className="bg-zinc-900/80 border border-zinc-800 p-2.5 rounded-xl flex items-center gap-2">
                   <div className="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center shrink-0">
-                    <ShieldCheck size={15} />
+                    <Clock size={15} />
                   </div>
                   <div>
-                    <div className="font-bold text-white text-[11px] sm:text-xs">Bảo Hành 1 Đổi 1</div>
-                    <div className="text-[10px] text-zinc-400">Trọn gói 18 tháng (540N)</div>
+                    <div className="font-bold text-white text-[11px] sm:text-xs">Chuẩn 18 Tháng*</div>
+                    <div className="text-[10px] text-zinc-400">Theo điều kiện Google</div>
                   </div>
                 </div>
               </div>
@@ -718,7 +768,7 @@ export default function GoogleProLandingClient() {
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-zinc-800/80">
                   <div className="flex items-center gap-2">
                     <span className="bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider">
-                      GÓI 18 THÁNG · CHÍNH CHỦ
+                      GÓI CHUẨN 18 THÁNG* · CHÍNH CHỦ
                     </span>
                     <span className="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-bold px-2.5 py-0.5 rounded-full">
                       Tiết kiệm 96%
@@ -733,7 +783,7 @@ export default function GoogleProLandingClient() {
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center pt-4">
                   <div className="sm:col-span-7 space-y-1">
                     <div className="text-xs text-zinc-400 uppercase tracking-wider font-semibold">
-                      Giá ưu đãi trọn gói 18 tháng (540 ngày):
+                      Giá ưu đãi gói chuẩn 18 tháng (540 ngày)*:
                     </div>
                     <div className="flex items-baseline gap-3">
                       <span className="text-3xl sm:text-4xl xl:text-5xl font-black text-amber-400 font-mono tracking-tight">
@@ -751,22 +801,29 @@ export default function GoogleProLandingClient() {
                   <div className="sm:col-span-5 bg-zinc-950/70 border border-zinc-800/80 rounded-xl p-3 space-y-1 text-xs text-zinc-300">
                     <div className="font-bold text-white flex items-center gap-1.5 pb-1 border-b border-zinc-800 text-[11px]">
                       <ShieldCheck size={14} className="text-emerald-400" />
-                      <span>CAM KẾT VÀNG LOOPS:</span>
+                      <span>THÔNG TIN &amp; HỖ TRỢ LOOPS:</span>
                     </div>
                     <div className="flex items-center gap-1.5 text-[11px] pt-1">
                       <Check size={12} className="text-emerald-400 shrink-0" />
-                      <span>Bảo hành 1 đổi 1 suốt 18 tháng</span>
+                      <span>Kích hoạt tự động trên Gmail chính chủ</span>
                     </div>
                     <div className="flex items-center gap-1.5 text-[11px]">
                       <Check size={12} className="text-emerald-400 shrink-0" />
-                      <span>Hoàn tiền 100% nếu không kích hoạt được</span>
+                      <span>Thời hạn chuẩn 18 tháng* (xem chính sách)</span>
                     </div>
                     <div className="flex items-center gap-1.5 text-[11px]">
                       <Check size={12} className="text-emerald-400 shrink-0" />
-                      <span>Kỹ thuật viên Zalo hỗ trợ 24/7</span>
+                      <span>Kỹ thuật viên Zalo hỗ trợ kích hoạt 24/7</span>
                     </div>
                   </div>
                 </div>
+                <p className="text-[10.5px] text-zinc-500 mt-3 pt-2.5 border-t border-zinc-800/60 leading-relaxed">
+                  *Thời hạn chuẩn 18 tháng nếu tài khoản không bị Google hạn chế hoặc khóa (ban). Chi tiết áp dụng xem tại{" "}
+                  <a href="#chinh-sach-dich-vu" className="underline underline-offset-2 text-zinc-400 hover:text-zinc-200 transition">
+                    chính sách dịch vụ
+                  </a>
+                  .
+                </p>
               </div>
 
               {/* Grand Interactive Form & QR Container */}
@@ -865,7 +922,7 @@ export default function GoogleProLandingClient() {
 
                     <div className="space-y-1 pt-1">
                       <label className="block text-xs font-semibold text-zinc-300">
-                        2. Số điện thoại / Zalo để nhận thông báo bảo hành (Tùy chọn):
+                        2. Số điện thoại / Zalo để nhận thông báo &amp; hỗ trợ kích hoạt (Tùy chọn):
                       </label>
                       <div className="relative">
                         <input
@@ -988,7 +1045,7 @@ export default function GoogleProLandingClient() {
                           <div className="flex items-center justify-between pb-2 border-b border-zinc-800/80">
                             <span className="text-zinc-400">Ngân hàng:</span>
                             <span className="font-bold text-white text-sm">
-                              {GOOGLE_PRO_CONFIG.bankName} (TCB)
+                              {runtimeConfig.bankName} ({runtimeConfig.bankId})
                             </span>
                           </div>
 
@@ -996,11 +1053,11 @@ export default function GoogleProLandingClient() {
                             <span className="text-zinc-400">Số tài khoản:</span>
                             <div className="flex items-center gap-1.5">
                               <span className="font-mono font-bold text-amber-300 text-sm">
-                                {GOOGLE_PRO_CONFIG.accountNumber}
+                                {runtimeConfig.accountNumber}
                               </span>
                               <button
                                 onClick={() =>
-                                  handleCopy(GOOGLE_PRO_CONFIG.accountNumber, "accNo")
+                                  handleCopy(runtimeConfig.accountNumber, "accNo")
                                 }
                                 className="text-[11px] bg-zinc-800 hover:bg-zinc-700 px-2 py-0.5 rounded text-zinc-200 font-medium cursor-pointer transition"
                               >
@@ -1012,7 +1069,7 @@ export default function GoogleProLandingClient() {
                           <div className="flex items-center justify-between">
                             <span className="text-zinc-400">Chủ tài khoản:</span>
                             <span className="font-bold text-white uppercase">
-                              {GOOGLE_PRO_CONFIG.accountName}
+                              {runtimeConfig.accountName}
                             </span>
                           </div>
 
@@ -1020,10 +1077,10 @@ export default function GoogleProLandingClient() {
                             <span className="text-zinc-400">Số tiền:</span>
                             <div className="flex items-center gap-1.5">
                               <span className="font-mono font-black text-emerald-400 text-base">
-                                299.000 đ
+                                {runtimeConfig.price.toLocaleString("vi-VN")} đ
                               </span>
                               <button
-                                onClick={() => handleCopy("299000", "amount")}
+                                onClick={() => handleCopy(String(runtimeConfig.price), "amount")}
                                 className="text-[11px] bg-zinc-800 hover:bg-zinc-700 px-2 py-0.5 rounded text-zinc-200 font-medium cursor-pointer transition"
                               >
                                 {copiedField === "amount" ? "Đã chép" : "Chép"}
@@ -1115,7 +1172,7 @@ export default function GoogleProLandingClient() {
                         Thanh Toán &amp; Kích Hoạt Thành Công!
                       </h3>
                       <p className="text-xs sm:text-sm text-zinc-300">
-                        Tài khoản Gmail: <strong className="text-white">{email}</strong> đã được cấp quyền nâng cấp Google Pro 5TB trọn gói 18 tháng.
+                        Tài khoản Gmail: <strong className="text-white">{email}</strong> đã được cấp quyền nâng cấp Google Pro 5TB (chuẩn 18 tháng*).
                       </p>
                     </div>
 
@@ -1169,7 +1226,7 @@ export default function GoogleProLandingClient() {
                         className="text-amber-400 hover:underline flex items-center gap-1"
                       >
                         <Search size={12} />
-                        <span>Xem thẻ bảo hành điện tử của đơn này</span>
+                        <span>Xem &amp; tra cứu lại đơn hàng này</span>
                       </Link>
                       <span>·</span>
                       <a
@@ -1237,128 +1294,128 @@ export default function GoogleProLandingClient() {
             <div className="bg-gradient-to-b from-zinc-900 to-zinc-900/60 border border-zinc-800 p-5 rounded-2xl space-y-1.5 hover:border-blue-500/40 transition group">
               <div className="flex items-center justify-between">
                 <span className="text-2xl sm:text-3xl xl:text-4xl font-black text-blue-400 font-mono group-hover:scale-105 transition-transform">
-                  18 Tháng
+                  18 Tháng*
                 </span>
-                <ShieldCheck size={22} className="text-blue-400/80" />
+                <Clock size={22} className="text-blue-400/80" />
               </div>
-              <div className="font-bold text-white text-xs sm:text-sm">Bảo Hành 1 Đổi 1 (540 Ngày)</div>
+              <div className="font-bold text-white text-xs sm:text-sm">Chuẩn 18 Tháng (540 Ngày)*</div>
               <p className="text-[11px] text-zinc-400 leading-relaxed">
-                Cam kết hỗ trợ kỹ thuật xuyên suốt 540 ngày. Kỹ thuật viên Zalo trực 24/7, chính sách hoàn tiền 100% nếu có lỗi phát sinh.
+                Thời hạn tiêu chuẩn 540 ngày nếu tài khoản hoạt động bình thường theo chính sách Google. Kỹ thuật viên Zalo hỗ trợ hướng dẫn kích hoạt 24/7.
               </p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 5. CHI TIẾT BẢO HÀNH HỖ TRỢ 18 THÁNG (REQUIREMENT 3: CHI TIẾT BẢO HÀNH 18 THÁNG CHO KHÁCH HÀNG) */}
+      {/* 5. CHÍNH SÁCH DỊCH VỤ & ĐIỀU KHOẢN GÓI 18 THÁNG */}
       <section
         className="py-14 sm:py-20 bg-gradient-to-b from-[#0a0d14] via-[#07090e] to-[#0a0d14] border-b border-zinc-800"
-        id="bao-hanh-18-thang"
+        id="chinh-sach-dich-vu"
       >
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           
           {/* Section Header */}
           <div className="text-center max-w-3xl mx-auto space-y-3">
-            <div className="inline-flex items-center gap-2 bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
-              <ShieldCheck size={14} className="text-emerald-400" />
-              <span>CHÍNH SÁCH BẢO HÀNH &amp; HỖ TRỢ TOÀN DIỆN</span>
+            <div className="inline-flex items-center gap-2 bg-zinc-800/80 border border-zinc-700 text-zinc-200 px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
+              <FileText size={14} className="text-amber-400" />
+              <span>CHÍNH SÁCH DỊCH VỤ &amp; ĐIỀU KHOẢN ÁP DỤNG</span>
             </div>
             <h2 className="text-2xl sm:text-3xl xl:text-4xl font-black text-white tracking-tight">
-              Cam Kết Bảo Hành 1 Đổi 1 Suốt 18 Tháng (540 Ngày)
+              Chính Sách Gói Google Pro 18 Tháng
             </h2>
             <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
-              Tại LOOPS Solutions, sự an tâm và bảo toàn dữ liệu của khách hàng là ưu tiên số một. Chúng tôi xây dựng chính sách bảo hành rõ ràng, minh bạch với quy trình xử lý sự cố cấp tốc.
+              Tại LOOPS Solutions, chúng tôi công khai rõ ràng quyền lợi và điều kiện áp dụng để khách hàng nắm đầy đủ thông tin trước khi thanh toán.
             </p>
           </div>
 
-          {/* 4 Pillars of Warranty Cards */}
+          {/* 4 Pillars of Service Policy */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             
             {/* Pillar 1 */}
-            <div className="bg-zinc-900/80 border border-zinc-800 hover:border-emerald-500/50 p-6 rounded-2xl space-y-3 transition group">
-              <div className="w-12 h-12 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center border border-emerald-500/20 group-hover:scale-110 transition-transform">
-                <RefreshCw size={24} />
+            <div className="bg-zinc-900/80 border border-zinc-800 hover:border-amber-500/50 p-6 rounded-2xl space-y-3 transition group">
+              <div className="w-12 h-12 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center border border-amber-500/20 group-hover:scale-110 transition-transform">
+                <AlertTriangle size={24} />
               </div>
               <h3 className="text-base font-bold text-white">
-                Bảo Hành 1 Đổi 1 Suốt 540 Ngày
+                Không Áp Dụng Bảo Hành
               </h3>
               <p className="text-xs text-zinc-300 leading-relaxed">
-                Trong suốt chu kỳ 18 tháng sử dụng, nếu tài khoản của bạn bị gián đoạn dung lượng hoặc quyền lợi Gemini AI do lỗi hệ thống, LOOPS cam kết khôi phục hoặc cấp link mới trong vòng <strong>15 - 30 phút</strong> hoàn toàn miễn phí.
+                Với mức giá trợ giá đặc biệt, gói Google Pro 18 tháng <strong>không áp dụng chính sách bảo hành</strong> (không bảo hành 1 đổi 1 và không hoàn tiền sau khi hệ thống đã cấp link hoặc kích hoạt thành công). Quý khách vui lòng cân nhắc kỹ trước khi đặt mua.
               </p>
-              <div className="text-[11px] text-emerald-400 font-semibold flex items-center gap-1 pt-1">
-                <Check size={13} />
-                <span>Cam kết không phát sinh chi phí</span>
+              <div className="text-[11px] text-amber-400 font-semibold flex items-center gap-1 pt-1">
+                <FileText size={13} />
+                <span>Áp dụng thống nhất cho mọi đơn hàng</span>
               </div>
             </div>
 
             {/* Pillar 2 */}
-            <div className="bg-zinc-900/80 border border-zinc-800 hover:border-amber-500/50 p-6 rounded-2xl space-y-3 transition group">
-              <div className="w-12 h-12 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center border border-amber-500/20 group-hover:scale-110 transition-transform">
-                <Shield size={24} />
+            <div className="bg-zinc-900/80 border border-zinc-800 hover:border-blue-500/50 p-6 rounded-2xl space-y-3 transition group">
+              <div className="w-12 h-12 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center border border-blue-500/20 group-hover:scale-110 transition-transform">
+                <Clock size={24} />
               </div>
               <h3 className="text-base font-bold text-white">
-                Bảo Toàn Dữ Liệu 100% Tuyệt Đối
+                Thời Hạn Chuẩn 18 Tháng (Nếu Google Không Ban)
               </h3>
               <p className="text-xs text-zinc-300 leading-relaxed">
-                Tất cả dữ liệu của bạn được lưu trữ an toàn trên đám mây phân tán chuẩn quốc tế của Google. Chúng tôi KHÔNG BAO GIỜ can thiệp, không xem, không sửa đổi hay xóa bất kỳ file, ảnh cá nhân nào của bạn.
+                Chu kỳ sử dụng tiêu chuẩn của gói là <strong>18 tháng (540 ngày)</strong> trong điều kiện tài khoản hoạt động bình thường và <strong>không bị Google hạn chế, tạm ngưng hoặc khóa (ban)</strong>. Các rủi ro phát sinh từ chính sách của Google nằm ngoài phạm vi bảo hành và hoàn tiền.
               </p>
-              <div className="text-[11px] text-amber-400 font-semibold flex items-center gap-1 pt-1">
+              <div className="text-[11px] text-blue-400 font-semibold flex items-center gap-1 pt-1">
                 <Check size={13} />
-                <span>Không mất mát dù chỉ 1 byte</span>
+                <span>Chuẩn 18 tháng khi tài khoản ổn định</span>
               </div>
             </div>
 
             {/* Pillar 3 */}
             <div className="bg-zinc-900/80 border border-zinc-800 hover:border-purple-500/50 p-6 rounded-2xl space-y-3 transition group">
               <div className="w-12 h-12 rounded-xl bg-purple-500/10 text-purple-400 flex items-center justify-center border border-purple-500/20 group-hover:scale-110 transition-transform">
-                <Award size={24} />
+                <Shield size={24} />
               </div>
               <h3 className="text-base font-bold text-white">
-                Hoàn Tiền 100% Trong 7 Ngày
+                Không Cần Mật Khẩu · Tự Chủ Dữ Liệu
               </h3>
               <p className="text-xs text-zinc-300 leading-relaxed">
-                Nếu vì bất kỳ lý do kỹ thuật nào từ hệ thống mà tài khoản của bạn không thể kích hoạt thành công 5TB trong 7 ngày đầu tiên, LOOPS cam kết hoàn trả 100% số tiền 299.000đ về số tài khoản của bạn ngay lập tức.
+                Dữ liệu được lưu trữ trực tiếp trên hạ tầng đám mây của Google. Chúng tôi KHÔNG BAO GIỜ yêu cầu mật khẩu hay mã OTP. Quý khách nên chủ động tự sao lưu các tệp tin quan trọng để đảm bảo an toàn cá nhân.
               </p>
               <div className="text-[11px] text-purple-400 font-semibold flex items-center gap-1 pt-1">
                 <Check size={13} />
-                <span>Bảo chứng tài chính an tâm</span>
+                <span>An toàn đăng nhập Gmail cá nhân</span>
               </div>
             </div>
 
             {/* Pillar 4 */}
-            <div className="bg-zinc-900/80 border border-zinc-800 hover:border-blue-500/50 p-6 rounded-2xl space-y-3 transition group">
-              <div className="w-12 h-12 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center border border-blue-500/20 group-hover:scale-110 transition-transform">
+            <div className="bg-zinc-900/80 border border-zinc-800 hover:border-emerald-500/50 p-6 rounded-2xl space-y-3 transition group">
+              <div className="w-12 h-12 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center border border-emerald-500/20 group-hover:scale-110 transition-transform">
                 <Headphones size={24} />
               </div>
               <h3 className="text-base font-bold text-white">
-                Đội Ngũ Kỹ Thuật Trực 24/7/365
+                Hỗ Trợ Kích Hoạt Kỹ Thuật 24/7
               </h3>
               <p className="text-xs text-zinc-300 leading-relaxed">
-                Bạn luôn có thể liên hệ trực tiếp với kỹ thuật viên phụ trách qua Zalo OA hoặc Hotline: <strong>0378 443 602</strong> kể cả ngoài giờ hành chính, cuối tuần và ngày lễ để được trợ giúp tức thì.
+                Dù không kèm bảo hành sau kích hoạt, đội ngũ kỹ thuật viên vẫn luôn sẵn sàng hướng dẫn thao tác nhận link, kích hoạt ban đầu và tra cứu đơn qua Zalo hoặc Hotline: <strong>0378 443 602</strong> kể cả cuối tuần và ngày lễ.
               </p>
-              <div className="text-[11px] text-blue-400 font-semibold flex items-center gap-1 pt-1">
+              <div className="text-[11px] text-emerald-400 font-semibold flex items-center gap-1 pt-1">
                 <Check size={13} />
-                <span>Phản hồi Zalo dưới 2 phút</span>
+                <span>Hỗ trợ tra cứu &amp; kích hoạt nhanh</span>
               </div>
             </div>
           </div>
 
-          {/* INTERACTIVE INSTANT WARRANTY LOOKUP TERMINAL (TIỆN ÍCH TRA CỨU BẢO HÀNH TRỰC TUYẾN NGAY TẠI TRANG) */}
+          {/* INTERACTIVE INSTANT ORDER LOOKUP TERMINAL */}
           <div className="bg-gradient-to-r from-zinc-900 via-zinc-900/95 to-zinc-900 border-2 border-zinc-700/80 rounded-2xl p-6 sm:p-8 shadow-2xl space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-4">
               <div className="space-y-1">
                 <h3 className="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
                   <Search size={18} className="text-amber-400" />
-                  <span>Tra Cứu Thời Hạn Bảo Hành Của Bạn Trực Tuyến</span>
+                  <span>Tra Cứu Đơn Hàng &amp; Link Kích Hoạt Trực Tuyến</span>
                 </h3>
                 <p className="text-xs text-zinc-400">
-                  Nhập địa chỉ Gmail hoặc Mã đơn hàng (ví dụ: GG18M-XXXX) để kiểm tra ngày kích hoạt và thời hạn bảo hành còn lại.
+                  Nhập địa chỉ Gmail hoặc Mã đơn hàng (ví dụ: GG18M-XXXX) để kiểm tra ngày kích hoạt và lấy lại link của bạn.
                 </p>
               </div>
 
               <div className="flex items-center gap-2 text-xs text-zinc-400">
                 <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
-                <span>Cổng dữ liệu bảo hành điện tử 24/7</span>
+                <span>Cổng tra cứu đơn hàng điện tử 24/7</span>
               </div>
             </div>
 
@@ -1389,7 +1446,7 @@ export default function GoogleProLandingClient() {
                 ) : (
                   <>
                     <Search size={15} />
-                    <span>KIỂM TRA BẢO HÀNH</span>
+                    <span>TRA CỨU ĐƠN HÀNG</span>
                   </>
                 )}
               </button>
@@ -1403,10 +1460,10 @@ export default function GoogleProLandingClient() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-bold text-emerald-400 text-xs sm:text-sm flex items-center gap-1.5">
                         <CheckCircle2 size={16} />
-                        Đã Tìm Thấy Hồ Sơ Bảo Hành Hợp Lệ!
+                        Đã Tìm Thấy Hồ Sơ Đơn Hàng!
                       </span>
                       <span className="bg-emerald-500/20 text-emerald-300 font-mono text-[11px] px-2 py-0.5 rounded font-bold">
-                        Trạng thái: {lookupResult.order.status === "paid" || lookupResult.order.status === "completed" ? "ĐANG BẢO HÀNH 18 THÁNG" : "ĐANG CHỜ THANH TOÁN"}
+                        Trạng thái: {lookupResult.order.status === "paid" || lookupResult.order.status === "completed" ? "ĐÃ KÍCH HOẠT · CHUẨN 18 THÁNG*" : "ĐANG CHỜ THANH TOÁN"}
                       </span>
                     </div>
 
@@ -1486,10 +1543,10 @@ export default function GoogleProLandingClient() {
                   <h3 className="text-xl font-black text-amber-400">
                     Google Pro Tại LOOPS
                   </h3>
-                  <div className="text-xs text-zinc-400">Giải pháp bản quyền chính hãng 18 tháng</div>
+                  <div className="text-xs text-zinc-400">Giải pháp tối ưu chi phí · Chuẩn 18 tháng*</div>
                   <div className="flex items-baseline gap-2 mt-3">
                     <span className="text-3xl font-black text-white font-mono">299.000đ</span>
-                    <span className="text-xs text-zinc-400">/ trọn gói 18 tháng</span>
+                    <span className="text-xs text-zinc-400">/ gói 18 tháng*</span>
                   </div>
                 </div>
 
@@ -1508,7 +1565,7 @@ export default function GoogleProLandingClient() {
                   </div>
                   <div className="flex items-center gap-2">
                     <CheckCircle2 size={16} className="text-emerald-400 shrink-0" />
-                    <span><strong>Bảo hành 1 đổi 1 suốt 18 tháng (540 ngày)</strong></span>
+                    <span><strong>Thời hạn chuẩn 18 tháng (540 ngày)*</strong></span>
                   </div>
                   <div className="flex items-center gap-2">
                     <CheckCircle2 size={16} className="text-emerald-400 shrink-0" />
@@ -1525,12 +1582,17 @@ export default function GoogleProLandingClient() {
                 </div>
               </div>
 
-              <a
-                href="#checkout-terminal"
-                className="w-full bg-amber-500 hover:bg-amber-400 text-black font-black py-3 rounded-xl text-center text-xs sm:text-sm uppercase tracking-wider transition shadow-lg block"
-              >
-                NÂNG CẤP NGAY 299K →
-              </a>
+              <div className="space-y-2">
+                <a
+                  href="#checkout-terminal"
+                  className="w-full bg-amber-500 hover:bg-amber-400 text-black font-black py-3 rounded-xl text-center text-xs sm:text-sm uppercase tracking-wider transition shadow-lg block"
+                >
+                  NÂNG CẤP NGAY 299K →
+                </a>
+                <p className="text-[10px] text-zinc-500 text-center leading-snug">
+                  *Không áp dụng bảo hành; chuẩn 18 tháng nếu tài khoản không bị Google khóa.
+                </p>
+              </div>
             </div>
 
             {/* COLUMN 2: MUA TRỰC TIẾP TỪ GOOGLE ONE */}
@@ -1606,7 +1668,7 @@ export default function GoogleProLandingClient() {
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-red-500 font-bold shrink-0">✕</span>
-                    <span>Hứa bảo hành mồm rồi chặn tin nhắn, không thể liên hệ</span>
+                    <span>Không có kênh hỗ trợ, chặn tin nhắn khi cần liên hệ</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-red-500 font-bold shrink-0">✕</span>
@@ -1829,7 +1891,7 @@ export default function GoogleProLandingClient() {
           </h2>
 
           <p className="text-xs sm:text-sm text-zinc-300 max-w-xl mx-auto leading-relaxed">
-            Chỉ với <strong>299.000đ</strong> cho toàn bộ 18 tháng sử dụng. Mở rộng kho lưu trữ Google Drive, lưu giữ trọn vẹn kỷ niệm trên Photos và trải nghiệm trí tuệ nhân tạo Gemini 3.8 Flash hàng đầu thế giới.
+            Chỉ với <strong>299.000đ</strong> cho chu kỳ chuẩn 18 tháng sử dụng*. Mở rộng kho lưu trữ Google Drive, lưu giữ trọn vẹn kỷ niệm trên Photos và trải nghiệm trí tuệ nhân tạo Gemini 3.8 Flash hàng đầu thế giới.
           </p>
 
           <div className="pt-2">
@@ -1849,13 +1911,16 @@ export default function GoogleProLandingClient() {
             </div>
             <div className="flex items-center gap-1.5">
               <CheckCircle2 size={14} className="text-emerald-400" />
-              <span>Bảo hành 1 đổi 1 540 ngày</span>
+              <span>Chuẩn 18 tháng* (540 ngày)</span>
             </div>
             <div className="flex items-center gap-1.5">
               <CheckCircle2 size={14} className="text-emerald-400" />
-              <span>Hoàn tiền nếu không hài lòng</span>
+              <span>Hỗ trợ kích hoạt Zalo 24/7</span>
             </div>
           </div>
+          <p className="text-[10.5px] text-zinc-500">
+            *Không áp dụng bảo hành sau khi kích hoạt; thời hạn chuẩn 18 tháng nếu tài khoản không bị Google hạn chế hoặc khóa (ban).
+          </p>
         </div>
       </section>
 
@@ -1882,7 +1947,7 @@ export default function GoogleProLandingClient() {
               <span className="text-[10px] text-zinc-500 line-through">1.850k</span>
             </div>
             <span className="text-[10px] text-emerald-400 font-bold block">
-              5TB · Gemini AI · Bảo hành 18T
+              5TB · Gemini AI · Chuẩn 18T*
             </span>
           </div>
           <button

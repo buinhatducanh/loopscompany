@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Globe, Menu, X, Sun, Moon, User, LogOut } from 'lucide-react';
+import { Globe, Menu, X, Sun, Moon, User, LogOut, ShoppingBag } from 'lucide-react';
 import { useTheme } from '@/features/legacy-core/theme-context';
 import { SITE } from '@/lib/site';
 import Link from 'next/link';
@@ -298,6 +298,32 @@ export function Header() {
                         </p>
                       </div>
                       <div style={{ padding: '8px' }}>
+                        <Link
+                          href="/don-hang-cua-toi"
+                          onClick={() => setUserMenuOpen(false)}
+                          style={{
+                            width: '100%',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '10px',
+                            padding: '10px 12px',
+                            background: 'transparent',
+                            border: 'none',
+                            borderRadius: '8px',
+                            color: '#fbbf24',
+                            fontSize: '13px',
+                            fontWeight: 600,
+                            fontFamily: F,
+                            textDecoration: 'none',
+                            marginBottom: '4px',
+                            transition: 'background 0.2s',
+                          }}
+                          onMouseEnter={e => e.currentTarget.style.background = 'rgba(251, 191, 36, 0.12)'}
+                          onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                        >
+                          <ShoppingBag size={16} />
+                          Đơn hàng &amp; Gói AI Pro
+                        </Link>
                         <button
                           onClick={async () => {
                             await fetch('/api/auth/logout', { method: 'POST' });

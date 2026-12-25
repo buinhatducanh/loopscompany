@@ -212,8 +212,9 @@ export const CORE_SERVICES = {
       id: "GOOGLE-PRO",
       name: "Nâng cấp Google Pro 18 Tháng (5TB Drive + Gemini AI)",
       price: 299000,
-      unit: "trọn gói 18 tháng",
-      description: "Nâng cấp Gmail chính chủ lên 5.000GB lưu trữ và mở khóa Gemini 3.8 Flash & Advanced AI",
+      unit: "chuẩn 18 tháng (không bảo hành)",
+      description:
+        "Nâng cấp Gmail chính chủ lên 5.000GB lưu trữ và mở khóa Gemini 3.8 Flash & Advanced AI. Chính sách: Không áp dụng bảo hành / hoàn tiền sau khi đã cấp link hoặc kích hoạt; thời hạn chuẩn 18 tháng nếu tài khoản không bị Google hạn chế hoặc khóa (ban).",
     },
     {
       id: "MARKETING-ADS",

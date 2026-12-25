@@ -1,43 +1,59 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { GOOGLE_PRO_CONFIG } from "@/lib/google-pro-config";
+import { GOOGLE_PRO_ORDER_TYPE } from "@/lib/google-pro-config";
+import {
+  getAiProSettings,
+  prepareAiProActivationDetails,
+} from "@/lib/google-pro-server";
 
 export async function POST(req: Request) {
   try {
     const body = await req.json();
+    const settings = await getAiProSettings();
 
     // 1. Trích xuất nội dung chuyển khoản và số tiền từ các định dạng webhook phổ biến (SePay, Casso, PayOS)
     let content = "";
     let amount = 0;
 
-    // Định dạng SePay: { content, transferAmount, ... }
     if (body.content) {
       content = String(body.content);
       amount = Number(body.transferAmount || body.amount || 0);
-    }
-    // Định dạng Casso: { data: [{ description, amount, ... }] }
-    else if (Array.isArray(body.data) && body.data.length > 0) {
+    } else if (Array.isArray(body.data) && body.data.length > 0) {
       content = String(body.data[0].description || "");
       amount = Number(body.data[0].amount || 0);
-    }
-    // Định dạng PayOS: { data: { description, amount, ... } }
-    else if (body.data?.description) {
+    } else if (body.data?.description) {
       content = String(body.data.description);
       amount = Number(body.data.amount || 0);
-    }
-    // Fallback: description trực tiếp
-    else if (body.description) {
+    } else if (body.description) {
       content = String(body.description);
       amount = Number(body.amount || 0);
     }
 
-    // Kiểm tra bảo mật Webhook Secret nếu có cấu hình
-    const webhookSecret = process.env.PAYMENT_WEBHOOK_SECRET;
-    const authHeader = req.headers.get("authorization") || req.headers.get("x-api-key");
-    if (webhookSecret && authHeader !== `Bearer ${webhookSecret}` && authHeader !== webhookSecret) {
-      return NextResponse.json(
-        { success: false, message: "Webhook không hợp lệ (Unauthorized)" },
-        { status: 401 }
+    // Kiểm tra bảo mật Webhook Secret (hỗ trợ env PAYMENT_WEBHOOK_SECRET hoặc cấu hình trong Admin)
+    const webhookSecret =
+      process.env.PAYMENT_WEBHOOK_SECRET || settings.config.webhookSecret;
+    const authHeader = (
+      req.headers.get("authorization") ||
+      req.headers.get("x-api-key") ||
+      ""
+    ).trim();
+
+    if (webhookSecret) {
+      const validTokens = [
+        webhookSecret,
+        `Bearer ${webhookSecret}`,
+        `Apikey ${webhookSecret}`,
+        `apikey ${webhookSecret}`,
+      ];
+      if (!validTokens.includes(authHeader)) {
+        return NextResponse.json(
+          { success: false, message: "Webhook không hợp lệ (Unauthorized)" },
+          { status: 401 }
+        );
+      }
+    } else if (process.env.NODE_ENV === "production") {
+      console.warn(
+        "[Google Pro Webhook] Cảnh báo: PAYMENT_WEBHOOK_SECRET chưa được cấu hình."
       );
     }
 
@@ -49,12 +65,8 @@ export async function POST(req: Request) {
     }
 
     // 2. Tìm mã đơn hàng có định dạng GG18M-XXXX trong nội dung
-    const orderMatch = content.match(/GG18M[-_ ]?([A-Z0-9]{4})/i);
-    let matchedCode = "";
-
-    if (orderMatch) {
-      matchedCode = `GG18M-${orderMatch[1].toUpperCase()}`;
-    }
+    const orderMatch = content.match(/GG18M[-_ ]?([A-Z0-9]{4,8})/i);
+    const matchedCode = orderMatch ? `GG18M-${orderMatch[1].toUpperCase()}` : "";
 
     if (!matchedCode) {
       return NextResponse.json({
@@ -63,36 +75,43 @@ export async function POST(req: Request) {
       });
     }
 
-    // BẢO MẬT: Kiểm tra số tiền nhận được có đủ 299.000đ hay không (chống chuyển 1k, 2k lừa lấy mã)
-    if (amount > 0 && amount < GOOGLE_PRO_CONFIG.price) {
-      console.warn(`[Cảnh báo gian lận] Mã ${matchedCode} chuyển thiếu tiền: ${amount}đ / ${GOOGLE_PRO_CONFIG.price}đ`);
-      return NextResponse.json({
-        success: false,
-        message: `Số tiền chuyển khoản (${amount.toLocaleString("vi-VN")}đ) không đủ 299.000đ. Đơn chưa thể kích hoạt.`,
-      }, { status: 400 });
+    const expectedPrice = settings.config.price;
+
+    // BẢO MẬT: Kiểm tra số tiền nhận được có đủ hay không
+    if (amount > 0 && amount < expectedPrice) {
+      console.warn(
+        `[Cảnh báo gian lận] Mã ${matchedCode} chuyển thiếu tiền: ${amount}đ / ${expectedPrice}đ`
+      );
+      return NextResponse.json(
+        {
+          success: false,
+          message: `Số tiền chuyển khoản (${amount.toLocaleString("vi-VN")}đ) không đủ ${expectedPrice.toLocaleString("vi-VN")}đ. Đơn chưa thể kích hoạt.`,
+        },
+        { status: 400 }
+      );
     }
 
-    // 3. Cập nhật trạng thái đơn hàng sang "paid"
+    // 3. Cập nhật trạng thái đơn hàng sang "paid" + gán slot Family + tính hạn 18 tháng
     const order = await prisma.order.findUnique({
       where: { code: matchedCode },
     });
 
     if (!order) {
-      // Nếu chưa có đơn, tạo mới luôn để đảm bảo quyền lợi cho khách
+      const details = await prepareAiProActivationDetails({}, "paid", settings, {
+        amount: amount || expectedPrice,
+        transferAmount: amount || expectedPrice,
+        rawWebhookContent: content,
+        paymentMethod: "VietQR Webhook",
+      });
+
       await prisma.order.create({
         data: {
           code: matchedCode,
           name: "Khách hàng Techcombank",
           email: "webhook@techcombank.vn",
-          type: "google_pro_18m",
+          type: GOOGLE_PRO_ORDER_TYPE,
           status: "paid",
-          details: {
-            package: "Google Pro 18 Months",
-            amount: amount || GOOGLE_PRO_CONFIG.price,
-            rawContent: content,
-            activationLink: GOOGLE_PRO_CONFIG.defaultActivationLink,
-            paidAt: new Date().toISOString(),
-          },
+          details: details as object,
         },
       });
 
@@ -102,18 +121,32 @@ export async function POST(req: Request) {
       });
     }
 
-    // Cập nhật đơn hàng thành "paid"
+    // Idempotent: nếu đơn đã paid/completed rồi thì không ghi đè hoặc chiếm thêm slot mới
+    if (order.status === "paid" || order.status === "completed") {
+      return NextResponse.json({
+        success: true,
+        alreadyPaid: true,
+        message: `Đơn hàng ${matchedCode} đã được xác nhận thanh toán trước đó.`,
+      });
+    }
+
     const currentDetails = (order.details as Record<string, unknown>) || {};
+    const updatedDetails = await prepareAiProActivationDetails(
+      currentDetails,
+      "paid",
+      settings,
+      {
+        transferAmount: amount || expectedPrice,
+        rawWebhookContent: content,
+        paymentMethod: "VietQR Webhook",
+      }
+    );
+
     await prisma.order.update({
       where: { code: matchedCode },
       data: {
         status: "paid",
-        details: {
-          ...currentDetails,
-          paidAt: new Date().toISOString(),
-          transferAmount: amount,
-          rawWebhookContent: content,
-        },
+        details: updatedDetails as object,
       },
     });
 
@@ -130,7 +163,6 @@ export async function POST(req: Request) {
   }
 }
 
-// Cho phép GET để kiểm tra trạng thái webhook URL
 export async function GET() {
   return NextResponse.json({
     status: "active",

@@ -265,7 +265,7 @@ Anh/chị đang kinh doanh sản phẩm gì để bên em gửi mẫu Landing Pa
 • **Dung lượng khủng:** 5.000GB (5TB) Google Drive lưu trữ ảnh, video, dữ liệu trọn vẹn.
 • **Tích hợp AI cao cấp:** Mở khóa trí tuệ nhân tạo Gemini 3.8 Flash & Gemini Advanced.
 • **Chính hãng & Bảo mật:** Nâng cấp an toàn, không lo mất dữ liệu.
-• **Bảo hành 1 đổi 1:** Đồng hành và bảo hành xuyên suốt 18 tháng sử dụng.`,
+• **Thời hạn & Chính sách:** Chuẩn **18 tháng** nếu tài khoản không bị Google hạn chế hoặc khóa (ban). Gói trợ giá này **không áp dụng chính sách bảo hành / hoàn tiền** sau khi đã cấp link hoặc kích hoạt; LOOPS vẫn hỗ trợ hướng dẫn kích hoạt ban đầu qua Zalo.`,
     options: [
       {
         label: "⚡ Kích hoạt Google Pro 5TB ngay",

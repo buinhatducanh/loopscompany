@@ -2,6 +2,7 @@ export type AdminTheme = "dark" | "light";
 
 export type AdminTab =
   | "dashboard"
+  | "aiPro"
   | "sections"
   | "pricing"
   | "webpages"

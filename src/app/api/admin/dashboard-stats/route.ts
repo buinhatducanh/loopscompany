@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
+import { GOOGLE_PRO_ORDER_TYPE } from "@/lib/google-pro-config";
+import { getAiProSettings } from "@/lib/google-pro-server";
 
 export const dynamic = "force-dynamic";
 
@@ -11,77 +13,91 @@ export async function GET() {
   }
 
   try {
-    // 1. Count users
-    const userCount = await prisma.user.count();
+    const [
+      userCount,
+      articleCount,
+      teamCount,
+      contactCount,
+      orderCount,
+      aiProOrders,
+      settings,
+      recentOrders,
+      recentLeads,
+    ] = await Promise.all([
+      prisma.user.count(),
+      prisma.article.count(),
+      prisma.teamMember.count(),
+      prisma.contactLead.count(),
+      prisma.order.count({ where: { type: { not: "invoice" } } }),
+      prisma.order.findMany({
+        where: { type: GOOGLE_PRO_ORDER_TYPE },
+        select: { status: true, details: true },
+      }),
+      getAiProSettings(),
+      prisma.order.findMany({
+        where: { type: { not: "invoice" } },
+        orderBy: { createdAt: "desc" },
+        take: 5,
+        select: {
+          code: true,
+          name: true,
+          email: true,
+          type: true,
+          status: true,
+          createdAt: true,
+        },
+      }),
+      prisma.contactLead.findMany({
+        orderBy: { createdAt: "desc" },
+        take: 5,
+        select: {
+          name: true,
+          message: true,
+          source: true,
+          createdAt: true,
+        },
+      }),
+    ]);
 
-    // 2. Count articles
-    const articleCount = await prisma.article.count();
+    const aiProOrderCount = aiProOrders.length;
+    const aiProPendingCount = aiProOrders.filter((o) => o.status === "pending").length;
+    const aiProPaidCount = aiProOrders.filter((o) => o.status === "paid").length;
+    const aiProCompletedCount = aiProOrders.filter((o) => o.status === "completed").length;
+    const aiProRevenue = aiProOrders
+      .filter((o) => o.status === "paid" || o.status === "completed")
+      .reduce((sum, o) => {
+        const d = (o.details as Record<string, unknown>) || {};
+        return sum + Number(d.amount || settings.config.price);
+      }, 0);
 
-    // 3. Count team members
-    const teamCount = await prisma.teamMember.count();
-
-    // 4. Count contact leads
-    const contactCount = await prisma.contactLead.count();
-
-    // 5. Count orders
-    const orderCount = await prisma.order.count();
-
-    // 6. Fetch recent activities
-    // Fetch 5 most recent orders
-    const recentOrders = await prisma.order.findMany({
-      orderBy: { createdAt: "desc" },
-      take: 5,
-      select: {
-        name: true,
-        type: true,
-        createdAt: true,
-      },
-    });
-
-    // Fetch 5 most recent contact leads
-    const recentLeads = await prisma.contactLead.findMany({
-      orderBy: { createdAt: "desc" },
-      take: 5,
-      select: {
-        name: true,
-        message: true,
-        source: true,
-        createdAt: true,
-      },
-    });
-
-    // Combine and format recent activities
     const activities = [
-      ...recentOrders.map(o => ({
-        action: `Đơn hàng mới từ ${o.name} (${o.type})`,
+      ...recentOrders.map((o) => ({
+        action:
+          o.type === GOOGLE_PRO_ORDER_TYPE
+            ? `Đơn AI Pro ${o.code} (${o.email}) — ${o.status}`
+            : `Đơn hàng ${o.code} từ ${o.name} (${o.type})`,
         time: o.createdAt,
-        type: "pricing", // matches color type in UI
+        type: o.type === GOOGLE_PRO_ORDER_TYPE ? "aiPro" : "pricing",
       })),
-      ...recentLeads.map(l => ({
+      ...recentLeads.map((l) => ({
         action: `Liên hệ mới từ ${l.name} (nguồn: ${l.source})`,
         time: l.createdAt,
-        type: "portfolio", // matches color type in UI
+        type: "portfolio",
       })),
     ];
 
-    // Sort by time descending and take top 5
     activities.sort((a, b) => b.time.getTime() - a.time.getTime());
-    const recentActivities = activities.slice(0, 5).map(act => {
-      const diffMs = new Date().getTime() - act.time.getTime();
+    const recentActivities = activities.slice(0, 6).map((act) => {
+      const diffMs = Date.now() - act.time.getTime();
       const diffMins = Math.floor(diffMs / 60000);
       const diffHours = Math.floor(diffMins / 60);
       const diffDays = Math.floor(diffHours / 24);
 
       let timeStr = "";
-      if (diffMins < 1) {
-        timeStr = "Vừa xong";
-      } else if (diffMins < 60) {
-        timeStr = `${diffMins} phút trước`;
-      } else if (diffHours < 24) {
-        timeStr = `${diffHours} giờ trước`;
-      } else {
-        timeStr = `${diffDays} ngày trước`;
-      }
+      if (diffMins < 1) timeStr = "Vừa xong";
+      else if (diffMins < 60) timeStr = `${diffMins} phút trước`;
+      else if (diffHours < 24) timeStr = `${diffHours} giờ trước`;
+      else timeStr = `${diffDays} ngày trước`;
 
       return {
         action: act.action,
@@ -96,6 +112,11 @@ export async function GET() {
       teamCount,
       contactCount,
       orderCount,
+      aiProOrderCount,
+      aiProPendingCount,
+      aiProPaidCount,
+      aiProCompletedCount,
+      aiProRevenue,
       recentActivities,
     });
   } catch (error) {

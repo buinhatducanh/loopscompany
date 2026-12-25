@@ -3,7 +3,6 @@
 import React, { useState } from "react";
 import {
   Sparkles,
-  CheckCircle2,
   Globe,
   Smartphone,
   Zap,
@@ -59,6 +58,13 @@ const SERVICE_OPTIONS = [
     icon: Smartphone,
     color: "#8B5CF6",
   },
+  {
+    id: "google_ai_pro",
+    title: "Gói Google AI Pro 5TB (299K)",
+    sub: "Nâng cấp 5TB Drive + Gemini AI 18 tháng",
+    icon: Sparkles,
+    color: "#EF4444",
+  },
 ];
 
 const BUDGET_OPTIONS = [
@@ -90,9 +96,12 @@ export function FastDesignIntake({ initialTemplate = "", onClose, onSuccess }: F
   ]);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [notes, setNotes] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+
+  const isAiProService = selectedService.toLowerCase().includes("ai pro");
 
   const toggleFeature = (feat: string) => {
     setSelectedFeatures((prev) =>
@@ -116,10 +125,13 @@ export function FastDesignIntake({ initialTemplate = "", onClose, onSuccess }: F
         body: JSON.stringify({
           name: name.trim(),
           phone: phone.trim(),
+          email: email.trim(),
           serviceType: selectedService,
           templateTitle: templateName,
-          budget: selectedBudget,
-          features: selectedFeatures,
+          budget: isAiProService ? "299.000đ (Gói 18 tháng)" : selectedBudget,
+          features: isAiProService
+            ? ["5TB Google Drive & Photos", "Gemini 3.8 Flash & Advanced AI"]
+            : selectedFeatures,
           notes: notes.trim(),
         }),
       });
@@ -218,62 +230,76 @@ export function FastDesignIntake({ initialTemplate = "", onClose, onSuccess }: F
               </div>
             </div>
 
-            {/* Tính năng mong muốn */}
-            <div>
-              <label className="block text-xs font-semibold text-white/80 mb-2">
-                2. Tính năng mong muốn tích hợp:
-              </label>
-              <div className="flex flex-wrap gap-1.5">
-                {FEATURE_TAGS.map((feat) => {
-                  const isChecked = selectedFeatures.includes(feat);
-                  return (
-                    <button
-                      type="button"
-                      key={feat}
-                      onClick={() => toggleFeature(feat)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-all flex items-center gap-1.5 ${
-                        isChecked
-                          ? "bg-white text-slate-900 border-white font-semibold"
-                          : "bg-white/5 border-white/10 text-white/70 hover:bg-white/10"
-                      }`}
-                    >
-                      {isChecked && <Check size={12} className="stroke-[3]" />}
-                      {feat}
-                    </button>
-                  );
-                })}
+            {isAiProService ? (
+              <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-white/80 space-y-1.5">
+                <div className="font-bold text-amber-300">
+                  Quyền lợi gói Google AI Pro (299.000đ / 18 tháng*):
+                </div>
+                <div>• Nâng cấp trực tiếp trên Gmail chính chủ (không cần mật khẩu)</div>
+                <div>• 5.000 GB (5TB) Google Drive &amp; Photos + Gemini AI</div>
+                <div>• Không áp dụng bảo hành; hỗ trợ kích hoạt 24/7 qua Zalo</div>
               </div>
-            </div>
+            ) : (
+              <>
+                {/* Tính năng mong muốn */}
+                <div>
+                  <label className="block text-xs font-semibold text-white/80 mb-2">
+                    2. Tính năng mong muốn tích hợp:
+                  </label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {FEATURE_TAGS.map((feat) => {
+                      const isChecked = selectedFeatures.includes(feat);
+                      return (
+                        <button
+                          type="button"
+                          key={feat}
+                          onClick={() => toggleFeature(feat)}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-all flex items-center gap-1.5 ${
+                            isChecked
+                              ? "bg-white text-slate-900 border-white font-semibold"
+                              : "bg-white/5 border-white/10 text-white/70 hover:bg-white/10"
+                          }`}
+                        >
+                          {isChecked && <Check size={12} className="stroke-[3]" />}
+                          {feat}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
 
-            {/* Ngân sách */}
-            <div>
-              <label className="block text-xs font-semibold text-white/80 mb-2">
-                3. Ngân sách dự kiến đầu tư:
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                {BUDGET_OPTIONS.map((bg) => (
-                  <button
-                    type="button"
-                    key={bg}
-                    onClick={() => setSelectedBudget(bg)}
-                    className={`p-2.5 rounded-xl text-left border text-xs transition-all ${
-                      selectedBudget === bg
-                        ? "bg-emerald-500/20 border-emerald-400 text-emerald-300 font-bold"
-                        : "bg-white/5 border-white/10 text-white/70 hover:bg-white/10"
-                    }`}
-                  >
-                    {bg}
-                  </button>
-                ))}
-              </div>
-            </div>
+                {/* Ngân sách */}
+                <div>
+                  <label className="block text-xs font-semibold text-white/80 mb-2">
+                    3. Ngân sách dự kiến đầu tư:
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {BUDGET_OPTIONS.map((bg) => (
+                      <button
+                        type="button"
+                        key={bg}
+                        onClick={() => setSelectedBudget(bg)}
+                        className={`p-2.5 rounded-xl text-left border text-xs transition-all ${
+                          selectedBudget === bg
+                            ? "bg-emerald-500/20 border-emerald-400 text-emerald-300 font-bold"
+                            : "bg-white/5 border-white/10 text-white/70 hover:bg-white/10"
+                        }`}
+                      >
+                        {bg}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
 
             <button
               type="button"
               onClick={() => setStep(2)}
               className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg transition-all"
             >
-              Tiếp tục: Nhập thông tin nhận demo <ArrowRight size={14} />
+              {isAiProService ? "Tiếp tục: Nhập Gmail & SĐT" : "Tiếp tục: Nhập thông tin nhận demo"}{" "}
+              <ArrowRight size={14} />
             </button>
           </div>
         ) : (
@@ -281,7 +307,7 @@ export function FastDesignIntake({ initialTemplate = "", onClose, onSuccess }: F
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="p-3 rounded-xl bg-white/5 border border-white/10 text-xs text-white/70">
               <span className="font-bold text-white">Tóm tắt cấu hình: </span>
-              {selectedService} • Ngân sách: {selectedBudget}
+              {selectedService} • {isAiProService ? "299.000đ (Chuẩn 18T*)" : `Ngân sách: ${selectedBudget}`}
             </div>
 
             <div>
@@ -323,7 +349,23 @@ export function FastDesignIntake({ initialTemplate = "", onClose, onSuccess }: F
 
             <div>
               <label className="block text-xs font-semibold text-white/80 mb-1.5">
-                Ghi chú thêm về website (không bắt buộc):
+                {isAiProService
+                  ? "Địa chỉ Gmail nhận nâng cấp AI Pro: *"
+                  : "Email liên hệ (không bắt buộc):"}
+              </label>
+              <input
+                type="email"
+                required={isAiProService}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="example@gmail.com"
+                className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs text-white placeholder-white/40 focus:outline-none focus:border-amber-400 transition-all"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-white/80 mb-1.5">
+                Ghi chú thêm {isAiProService ? "(tùy chọn)" : "về website (không bắt buộc)"}:
               </label>
               <textarea
                 rows={2}
